@@ -191,7 +191,7 @@ class _RequestList extends ConsumerWidget {
           if (i > 0) const SizedBox(height: RmSpacing.md),
           MyRequestCard(
             request: page.requests[i],
-            isWithdrawing: page.isWithdrawing(page.requests[i].id),
+            isWithdrawing: page.isBusy(page.requests[i].id),
             onWithdraw: () => _withdraw(context, ref, page.requests[i]),
           ),
         ],

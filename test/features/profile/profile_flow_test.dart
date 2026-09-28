@@ -131,6 +131,30 @@ void main() {
     expect(find.byType(ProfileScreen), findsOneWidget);
   });
 
+  /// A save the server accepts still returns to Profile showing its answer —
+  /// the refusal handling added for ADR 0007 must not change this path.
+  testWidgets('a successful rename returns to Profile with the server name', (
+    WidgetTester tester,
+  ) async {
+    final ProviderContainer container = await _pumpApp(tester);
+    container.read(routerProvider).goNamed(AppRoutes.profile);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(_profileRows.first);
+    await tester.pumpAndSettle();
+    await tester.tap(_profileRows.first);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), '  Ayşe Yılmaz  ');
+    await tester.pump();
+    await tester.tap(find.text('Kaydet'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ProfileEditScreen), findsNothing);
+    expect(find.byType(ProfileScreen), findsOneWidget);
+    expect(find.text('Ayşe Yılmaz'), findsOneWidget);
+  });
+
   /// CARRIES WEIGHT. The route is the design's; what it opens is not.
   ///
   /// Until Phase 15 this path opened the design's Reviews screen — a 4.9

@@ -1007,6 +1007,20 @@
   "@profileEditSave": {
     "description": "Ad düzenleme ekranındaki kaydetme butonu."
   },
+  "profileEditNameChangeTooSoon": "Adını kısa süre önce değiştirdin; şimdilik yeniden değiştiremezsin.",
+  "@profileEditNameChangeTooSoon": {
+    "description": "Sunucu ad değişikliğini 409 display_name_change_too_soon ile reddetti ve okunabilir bir zaman göndermedi. Kural sunucunundur; metin süre ya da kural belirtmez."
+  },
+  "profileEditNameChangeTooSoonUntil": "Adını kısa süre önce değiştirdin. Yeniden değiştirebileceğin en erken zaman: {when}.",
+  "@profileEditNameChangeTooSoonUntil": {
+    "description": "Sunucu ad değişikliğini reddetti ve ne zaman izin verileceğini gönderdi. {when} sunucunun verdiği anın okuyucunun saat dilimindeki hâlidir; geri sayım yoktur.",
+    "placeholders": {
+      "when": {
+        "type": "String",
+        "example": "2 Ekim 2026 · 12:00"
+      }
+    }
+  },
   "profileNoProfileYet": "Henüz bir adın yok.",
   "@profileNoProfileYet": {
     "description": "Profil ekranında profil bulunamadığında görünen metin."

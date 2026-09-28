@@ -1571,6 +1571,18 @@ abstract class AppLocalizations {
   /// **'Kaydet'**
   String get profileEditSave;
 
+  /// Sunucu ad değişikliğini 409 display_name_change_too_soon ile reddetti ve okunabilir bir zaman göndermedi. Kural sunucunundur; metin süre ya da kural belirtmez.
+  ///
+  /// In tr, this message translates to:
+  /// **'Adını kısa süre önce değiştirdin; şimdilik yeniden değiştiremezsin.'**
+  String get profileEditNameChangeTooSoon;
+
+  /// Sunucu ad değişikliğini reddetti ve ne zaman izin verileceğini gönderdi. {when} sunucunun verdiği anın okuyucunun saat dilimindeki hâlidir; geri sayım yoktur.
+  ///
+  /// In tr, this message translates to:
+  /// **'Adını kısa süre önce değiştirdin. Yeniden değiştirebileceğin en erken zaman: {when}.'**
+  String profileEditNameChangeTooSoonUntil(String when);
+
   /// Profil ekranında profil bulunamadığında görünen metin.
   ///
   /// In tr, this message translates to:

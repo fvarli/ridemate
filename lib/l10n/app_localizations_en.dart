@@ -878,6 +878,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileEditSave => 'Save';
 
   @override
+  String get profileEditNameChangeTooSoon =>
+      'You changed your name recently, so you can\'t change it again yet.';
+
+  @override
+  String profileEditNameChangeTooSoonUntil(String when) {
+    return 'You changed your name recently. You can change it again from $when.';
+  }
+
+  @override
   String get profileNoProfileYet => 'You haven\'t chosen a name yet.';
 
   @override

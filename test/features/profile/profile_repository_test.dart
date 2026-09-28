@@ -303,6 +303,46 @@ void main() {
       );
     });
 
+    /// ADR 0007. The refusal carries its reason and the server's instant
+    /// through verbatim; nothing here interprets either.
+    test(
+      'a 409 rename refusal carries its reason and next_change_at',
+      () async {
+        final ApiProfileRepository repository = repositoryOver(
+          (_) async => json(<String, Object?>{
+            'error': <String, Object?>{
+              'code': 'conflict',
+              'message': 'developer text',
+              'details': <String, Object?>{
+                'reason': 'display_name_change_too_soon',
+                'next_change_at': '2026-10-02T09:00:00Z',
+              },
+              'request_id': 'req-1',
+            },
+          }, 409),
+        );
+
+        await expectLater(
+          repository.save('İrem Kaya'),
+          throwsA(
+            isA<RmFailure>()
+                .having((RmFailure f) => f.status, 'status', 409)
+                .having((RmFailure f) => f.code, 'code', RmErrorCode.conflict)
+                .having(
+                  (RmFailure f) => f.reason,
+                  'reason',
+                  'display_name_change_too_soon',
+                )
+                .having(
+                  (RmFailure f) => f.nextChangeAt,
+                  'nextChangeAt',
+                  '2026-10-02T09:00:00Z',
+                ),
+          ),
+        );
+      },
+    );
+
     /// A write cannot find nothing — it creates. A 404 here is an ordinary
     /// failure and must not be mistaken for "no profile yet".
     test('a 404 on write is a failure, not ProfileNotFound', () async {

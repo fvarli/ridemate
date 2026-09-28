@@ -877,6 +877,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get profileEditSave => 'Kaydet';
 
   @override
+  String get profileEditNameChangeTooSoon =>
+      'Adını kısa süre önce değiştirdin; şimdilik yeniden değiştiremezsin.';
+
+  @override
+  String profileEditNameChangeTooSoonUntil(String when) {
+    return 'Adını kısa süre önce değiştirdin. Yeniden değiştirebileceğin en erken zaman: $when.';
+  }
+
+  @override
   String get profileNoProfileYet => 'Henüz bir adın yok.';
 
   @override

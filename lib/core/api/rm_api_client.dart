@@ -234,13 +234,14 @@ final class RmApiClient {
       // `unexpected` rather than throwing while handling a failure.
       code: RmErrorCode.fromWire(fields?['code']),
       requestId: _requestId(fields) ?? _requestIdHeader(response),
-      // The two reserved scalar keys, carried through verbatim and interpreted
+      // The reserved scalar keys, carried through verbatim and interpreted
       // nowhere here. Anything else in `details` is a field-keyed array of
       // validation messages and is not this layer's to surface. A non-string
       // value is dropped rather than coerced: a caller matching on it must be
       // matching on something the contract actually sent.
       reason: _scalar(details, 'reason'),
       currentStatus: _scalar(details, 'current_status'),
+      nextChangeAt: _scalar(details, 'next_change_at'),
     );
   }
 

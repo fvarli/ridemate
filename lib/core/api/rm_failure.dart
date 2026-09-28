@@ -28,6 +28,7 @@ final class RmFailure implements Exception {
     this.requestId,
     this.reason,
     this.currentStatus,
+    this.nextChangeAt,
   });
 
   /// The backend never answered: no connection, a dropped socket, a timeout.
@@ -40,7 +41,8 @@ final class RmFailure implements Exception {
       code = RmErrorCode.unexpected,
       requestId = null,
       reason = null,
-      currentStatus = null;
+      currentStatus = null,
+      nextChangeAt = null;
 
   /// The HTTP status, or `null` when nothing was received.
   final int? status;
@@ -58,11 +60,12 @@ final class RmFailure implements Exception {
 
   /// The stable machine string at `error.details.reason`, when one was sent.
   ///
-  /// The API contract reserves exactly two scalar keys inside `details` —
-  /// `reason` and `current_status` — alongside the field-keyed arrays that
-  /// validation errors use. Both are preserved verbatim here and interpreted
-  /// nowhere in `core/`: which values exist, and what any of them means,
-  /// belongs to the feature that asked. This layer only refuses to lose them.
+  /// The API contract reserves three scalar keys inside `details` —
+  /// `reason`, `current_status` and `next_change_at` — alongside the
+  /// field-keyed arrays that validation errors use. All are preserved
+  /// verbatim here and interpreted nowhere in `core/`: which values exist, and
+  /// what any of them means, belongs to the feature that asked. This layer
+  /// only refuses to lose them.
   ///
   /// A domain that needs one reads it from here. **Nothing may infer it from
   /// `message`, which is developer-facing English no client displays, or from
@@ -74,6 +77,13 @@ final class RmFailure implements Exception {
   /// Sent only where the backend judged the caller entitled to see it, so its
   /// absence is meaningful and is never filled in from somewhere else.
   final String? currentStatus;
+
+  /// When a refused change becomes allowed, at `error.details.next_change_at`.
+  ///
+  /// Verbatim, unparsed: the feature that asked decides what it means. Only
+  /// the display-name refusal sends it today (ADR 0007), and the client shows
+  /// it — it never counts down to it or decides anything from it.
+  final String? nextChangeAt;
 
   /// Whether the request never reached the backend.
   ///

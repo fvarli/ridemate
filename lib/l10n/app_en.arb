@@ -257,6 +257,8 @@
   "myRoutesTitle": "My routes",
   "profileEditName": "Edit your name",
   "profileEditSave": "Save",
+  "profileEditNameChangeTooSoon": "You changed your name recently, so you can't change it again yet.",
+  "profileEditNameChangeTooSoonUntil": "You changed your name recently. You can change it again from {when}.",
   "profileNoProfileYet": "You haven't chosen a name yet.",
   "profileMyRoutes": "My routes",
   "myRoutesSeatsOffered": "{count, plural, =1{offering 1 seat} other{offering {count} seats}}",

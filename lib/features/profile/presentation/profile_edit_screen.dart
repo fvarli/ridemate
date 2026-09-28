@@ -13,6 +13,10 @@
 // undoing their work — or leave it there, which would be a lie that survives
 // until the next read.
 //
+// A refusal is rendered as the server gave it — including ADR 0007's
+// rename limit, which this screen never enforces or predicts. See
+// profile_save_failure_copy.dart.
+//
 // The save goes through MyProfileController, so a success replaces the state
 // with the profile the SERVER returned: trimming and initials are its
 // decisions, and adopting its answer is what keeps the two ends agreeing.
@@ -23,7 +27,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
-import '../../../core/api/rm_error_copy.dart';
 import '../../../core/api/rm_failure.dart';
 import '../../../core/icons/rm_icons.dart';
 import '../../../core/profile/profile.dart';
@@ -35,6 +38,7 @@ import '../../../core/widgets/rm_icon_button.dart';
 import '../../../core/widgets/rm_text_field.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/my_profile_providers.dart';
+import 'profile_save_failure_copy.dart';
 
 class ProfileEditScreen extends ConsumerStatefulWidget {
   const ProfileEditScreen({super.key});
@@ -95,7 +99,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
     setState(() {
       _saving = false;
       _error = outcome.failure is RmFailure
-          ? (outcome.failure! as RmFailure).copy(l10n)
+          ? profileSaveFailureCopy(l10n, outcome.failure! as RmFailure)
           : l10n.errorUnexpected;
     });
   }

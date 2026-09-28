@@ -306,6 +306,27 @@ void main() {
       );
     });
 
+    /// ADR 0007. How often a name may change is the server's rule: the client
+    /// renders the instant it was given and never reads a clock, compares
+    /// instants or counts down to one.
+    test('nothing under features/profile enforces the rename limit', () {
+      const List<String> clock = <String>[
+        'DateTime.now',
+        'isBefore',
+        'isAfter',
+        'difference(',
+        'Timer',
+        'Ticker',
+      ];
+
+      final List<String> offenders = <String>[
+        for (final File file in dartFilesIn('lib/features/profile'))
+          if (clock.any(code(file).contains)) file.path,
+      ];
+
+      expect(offenders, isEmpty, reason: 'the server decides this');
+    });
+
     /// And the profile model holds them as a field rather than a getter, so
     /// there is no place for a derivation to hide.
     test(

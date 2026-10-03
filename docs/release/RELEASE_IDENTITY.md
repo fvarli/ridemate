@@ -54,23 +54,60 @@ Debug builds need no private material and are unaffected.
 
 ### Creating the upload key (owner action — not done by tooling)
 
+The upload key follows the owner's existing convention for every Lunexa app: one keystore per
+app in `/home/fvarli/upload-keystores/`, outside every repository, with the alias
+`<app>_upload`.
+
+| | |
+|---|---|
+| Keystore | `/home/fvarli/upload-keystores/ridemate_upload.jks` |
+| Alias | `ridemate_upload` |
+| Format | PKCS12 (keytool's default; one password covers the store and the key) |
+
+Generate it only when the owner authorizes it. Do not pass `-storepass` or `-keypass`:
+keytool then prompts for the password interactively, so it never lands in shell history or a
+process listing.
+
 ```bash
-keytool -genkey -v -keystore ~/keys/ridemate-upload.jks \
-        -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+test ! -e /home/fvarli/upload-keystores/ridemate_upload.jks   # never overwrite a key
+keytool -genkeypair -v \
+        -keystore /home/fvarli/upload-keystores/ridemate_upload.jks \
+        -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 10000 \
+        -alias ridemate_upload
+chmod 600 /home/fvarli/upload-keystores/ridemate_upload.jks
 ```
 
-Then create `android/key.properties` — **git-ignored at the repository root and under
-`android/`; never committed, never pasted into CI in this phase**:
+Then create `android/key.properties` in an editor, not with `echo`. It is **git-ignored at the
+repository root and under `android/`; never committed, never pasted into CI in this phase**:
 
 ```properties
-storeFile=/absolute/path/to/ridemate-upload.jks
+storeFile=/home/fvarli/upload-keystores/ridemate_upload.jks
 storePassword=…
-keyAlias=upload
-keyPassword=…
+keyAlias=ridemate_upload
+keyPassword=…        # PKCS12: the same value as storePassword
 ```
 
-Keep the keystore and its passwords outside the repository and backed up. **The upload key
+Keep the keystore and its password outside the repository and backed up. **The upload key
 cannot be replaced without Play's key-reset process**, so losing it is expensive.
+
+### Building and verifying the signed pilot APK
+
+```bash
+flutter build apk --release \
+  --dart-define=RIDEMATE_API_BASE_URL=https://api.ridemate.ferzendervarli.com
+
+APK=build/app/outputs/flutter-apk/app-release.apk
+"$ANDROID_HOME"/build-tools/<version>/apksigner verify --verbose --print-certs "$APK"
+"$ANDROID_HOME"/build-tools/<version>/aapt2 dump badging "$APK" | grep -E "package:|debuggable"
+keytool -list -v -keystore /home/fvarli/upload-keystores/ridemate_upload.jks -alias ridemate_upload | grep SHA-256
+```
+
+The checks:
+
+* `apksigner` reports `Verifies`, and its certificate SHA-256 equals the keystore's.
+* The package is `com.lunexa.ridemate` and no `application-debuggable` line appears.
+* The base URL is HTTPS. Release builds have no cleartext exception, so a plain-HTTP URL would
+  fail at the first request.
 
 ### Deliberately unsigned artifacts
 

@@ -197,6 +197,7 @@ iOS requires macOS with Xcode.
 | [`docs/architecture.md`](docs/architecture.md) | Structure, technical decisions and their rationale, backend boundary, safety constraints |
 | [`docs/design-system.md`](docs/design-system.md) | Token derivation from the design source, the 1.4239 scale rule, color/type/spacing inventory, Turkish formatting rules |
 | [`docs/release/RELEASE_IDENTITY.md`](docs/release/RELEASE_IDENTITY.md) | Permanent application identifiers and store identity |
+| [`docs/ai/SESSION_HANDOFF.md`](docs/ai/SESSION_HANDOFF.md) | Current phase, state of both repos, decisions, next task — read first in a new session |
 | `docs/claude-designs/` | **Immutable** design reference — never edit or reformat |
 
 ## Design reference

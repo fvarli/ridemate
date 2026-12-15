@@ -70,7 +70,7 @@ if (releaseTaskRequested && !hasReleaseSigning && !allowUnsignedRelease) {
 }
 
 android {
-    namespace = "com.lunexa.ridemate"
+    namespace = "com.velora.ridemate"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -85,7 +85,7 @@ android {
 
     defaultConfig {
         // Permanent after first publish. See docs/release/RELEASE_IDENTITY.md.
-        applicationId = "com.lunexa.ridemate"
+        applicationId = "com.velora.ridemate"
         // minSdk/targetSdk are inherited from the Flutter SDK on purpose: the
         // generated values are the intended baseline and RELEASE_IDENTITY.md
         // records the decision not to override them natively.

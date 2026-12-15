@@ -289,7 +289,7 @@ void main() {
       );
       expect(
         File('android/app/build.gradle.kts').readAsStringSync(),
-        contains('applicationId = "com.lunexa.ridemate"'),
+        contains('applicationId = "com.velora.ridemate"'),
       );
       expect(
         File('ios/Runner/Info.plist').readAsStringSync(),
@@ -297,8 +297,38 @@ void main() {
       );
       expect(
         File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync(),
-        contains('PRODUCT_BUNDLE_IDENTIFIER = com.lunexa.ridemate;'),
+        contains('PRODUCT_BUNDLE_IDENTIFIER = com.velora.ridemate;'),
       );
+    });
+
+    test('Velora package identity is consistent across native surfaces', () {
+      // RideMate is a Velora joint project (docs/release/RELEASE_IDENTITY.md).
+      // The namespace and the Kotlin package must match the applicationId,
+      // and the pre-migration Lunexa identifier must not come back.
+      final gradle = File('android/app/build.gradle.kts').readAsStringSync();
+      expect(gradle, contains('namespace = "com.velora.ridemate"'));
+      expect(
+        File(
+          'android/app/src/main/kotlin/com/velora/ridemate/MainActivity.kt',
+        ).readAsStringSync(),
+        startsWith('package com.velora.ridemate\n'),
+      );
+      expect(
+        Directory('android/app/src/main/kotlin/com/lunexa').existsSync(),
+        isFalse,
+      );
+      for (final path in [
+        'android/app/build.gradle.kts',
+        'android/app/src/main/AndroidManifest.xml',
+        'ios/Runner.xcodeproj/project.pbxproj',
+        'ios/Runner/Info.plist',
+      ]) {
+        expect(
+          File(path).readAsStringSync(),
+          isNot(contains('com.lunexa')),
+          reason: path,
+        );
+      }
     });
   });
 }

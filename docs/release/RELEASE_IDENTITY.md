@@ -1,19 +1,20 @@
 # RideMate — Release Identity
 
-> **Status:** Locked · **Last updated:** 2026-08-16 · **Owner:** Lunexa
+> **Status:** Locked · **Last updated:** 2026-12-16 · **Owner:** Velora (joint project)
 > Permanent and near-permanent identity decisions for RideMate's release.
-> Follows the convention established in `quietly_media_saver/docs/release/RELEASE_IDENTITY.md`.
+> RideMate is **not** a Lunexa app. Lunexa projects are personal; Velora is the brand for joint
+> projects, with its own Google Play and (later) Apple developer accounts and signing keys.
 
 ## Locked decisions
 
 | Field | Value | Notes |
 |---|---|---|
-| **applicationId / namespace** (Android) | `com.lunexa.ridemate` | **Permanent** after first publish |
-| **Bundle identifier** (iOS) | `com.lunexa.ridemate` | Verified in `project.pbxproj`; tests use `.RunnerTests` |
-| **Publisher / developer** | **Lunexa** (umbrella) | Not "Lunexa Games" — RideMate is a service, not a game |
-| **Website / contact** | `https://uselunexa.com` | |
-| **Support email** | `hello@uselunexa.com` | Ecosystem-wide |
-| **Privacy URL** | `https://uselunexa.com/privacy/ridemate` | + `/tr/privacy/ridemate` |
+| **applicationId / namespace** (Android) | `com.velora.ridemate` | **Permanent** after first Play upload |
+| **Bundle identifier** (iOS) | `com.velora.ridemate` | Verified in `project.pbxproj`; tests use `.RunnerTests` |
+| **Publisher / developer** | **Velora** | Separate Velora Play Developer account; Apple account later |
+| **Website / contact** | `https://uselunexa.com` | Kept for now — see *Kept on purpose* |
+| **Support email** | `hello@uselunexa.com` | Kept on purpose — see below |
+| **Privacy URL** | `https://uselunexa.com/privacy/ridemate` | + `/tr/privacy/ridemate`; kept on purpose |
 | **Initial market** | Türkiye — İstanbul pilot | Design board declares `İSTANBUL · PİLOT` |
 | **Default locale** | `tr` (Turkish), with `en` as second locale | Design copy is 100% Turkish |
 | **Currency** | `₺` TRY | Design board declares `TR · ₺ TRY` |
@@ -21,10 +22,21 @@
 
 ## Rationale
 
-**Namespace (`com.lunexa.ridemate`).** Adopts the flat `com.lunexa.<app>` root that
-`RELEASE_IDENTITY.md` for Quietly established for all new products, with no mutable
-category segment. RideMate is a service/utility, so it does **not** take the legacy
-`.games.` segment used by Chess Rescue and RPS Duel.
+**Namespace (`com.velora.ridemate`).** A flat `com.velora.<app>` root with no mutable
+category segment. It replaced the bootstrap value `com.lunexa.ridemate` on 2026-12-16,
+before any Play upload, signing key or Firebase project existed, so nothing outside this
+repository referenced the old id. The Kotlin source lives under
+`android/app/src/main/kotlin/com/velora/ridemate/`; `test/app/release_copy_test.dart`
+asserts that the applicationId, namespace, Kotlin package and iOS bundle id agree and that
+`com.lunexa` does not return to the native configuration.
+
+**Kept on purpose.** The support email `hello@uselunexa.com`, the privacy URL
+`https://uselunexa.com/privacy/ridemate` and the website `https://uselunexa.com` are
+existing public surfaces, not app ownership, and stay until the owner decides otherwise.
+Moving them to a Velora domain is a separate product/legal decision (the KVKK/privacy notice
+must stay reachable at whatever URL the store listing names); it is not part of the package
+migration. The backend's sender (`MAIL_FROM_ADDRESS`) is a deployment value, not code, and
+follows the same rule.
 
 Identifiers verified in both native configurations at bootstrap; no `com.example.*`
 remains anywhere in the tree (a defect present in `lang_app`, avoided here).
@@ -34,12 +46,12 @@ remains anywhere in the tree (a defect present in `lang_app`, avoided here).
 `IPHONEOS_DEPLOYMENT_TARGET = 13.0`). They match the intended baseline exactly, so
 **no native override is applied** — the generated settings stand.
 
-## Sibling ecosystem context
+## Ecosystem separation
 
-- RPS Duel — game (legacy package `com.lunexa.games.rpsduel`; unchanged)
-- Chess Rescue — game (legacy package `com.lunexa.games.chessrescue`; unchanged)
-- Quietly — utility; first app on the unified `com.lunexa.*` root
-- **RideMate — service; second app on the unified root**
+- Lunexa (personal): RPS Duel, Chess Rescue, Quietly and others, on `com.lunexa.*`, Lunexa
+  accounts and keys.
+- **Velora (joint): RideMate**, on `com.velora.*`, Velora accounts and keys. Never upload
+  RideMate with a Lunexa Play account or sign it with a Lunexa app's key.
 
 ## Release signing
 
@@ -54,9 +66,10 @@ Debug builds need no private material and are unaffected.
 
 ### Creating the upload key (owner action — not done by tooling)
 
-The upload key follows the owner's existing convention for every Lunexa app: one keystore per
-app in `/home/fvarli/upload-keystores/`, outside every repository, with the alias
-`<app>_upload`.
+The upload key follows the owner's existing storage convention: one keystore per app in
+`/home/fvarli/upload-keystores/`, outside every repository, with the alias `<app>_upload`.
+The folder is shared with the Lunexa apps' keys, but RideMate's key is its own and belongs to
+the Velora ecosystem.
 
 | | |
 |---|---|
@@ -105,7 +118,7 @@ keytool -list -v -keystore /home/fvarli/upload-keystores/ridemate_upload.jks -al
 The checks:
 
 * `apksigner` reports `Verifies`, and its certificate SHA-256 equals the keystore's.
-* The package is `com.lunexa.ridemate` and no `application-debuggable` line appears.
+* The package is `com.velora.ridemate` and no `application-debuggable` line appears.
 * The base URL is HTTPS. Release builds have no cleartext exception, so a plain-HTTP URL would
   fail at the first request.
 

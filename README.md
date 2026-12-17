@@ -40,65 +40,20 @@ member's account now. The screen, its fixtures, its tests and its goldens all re
 the release entry point is gone. `docs/architecture.md` records the five conditions for its
 return.
 
-Messages is the one remaining placeholder, because the design has no conversation list.
+The release Home and Profile use member data from the API. Route creation accepts
+a departure date/time or a weekday schedule. Discovery matches catalogue endpoints
+and lets a passenger request a date. The driver can decide the request and move an
+accepted trip through its lifecycle. Reviews use completed trips and follow the
+server's blind-review policy.
 
-**Still mock presentation data** — the Trust Score with its tier and factors, Home, Route
-Details, Active Trip and Safety. There is no identity-verification provider, no payments, no
-location and no maps vendor.
+The internal pilot uses operator-relayed phone passcodes. There is no SMS delivery
+to testers. The operator relays a code only to an invited tester who has acknowledged
+the pilot privacy notice.
 
-**Production sign-in is not operational until an SMS adapter is configured.**
-
-Nothing is computed from that data either: there is no matching, ranking, pricing or
-Trust Score logic anywhere in the client, and a real discovered journey is rendered in the
-order the server sent it. Phase 12 **removed** Search's seat, date, sort and trust filters
-rather than collecting values the endpoint does not accept — a control whose preference never
-reaches the server teaches a member to trust a filter that does not exist. `Evcil hayvan yok`
-remains presentation only, pending legal, safety and product review. The Create route cost
-share is read-only for the same reason. `İstek gönder` on the fixture-backed Route Details
-shows an honest message and creates no sent state; a discovered result offers no such control
-at all. See [`docs/architecture.md`](docs/architecture.md).
-
-Chat sends nothing. There is no messaging backend, no delivery or read state and no
-typing indicator, so the send button says plainly that the message was not sent and adds
-nothing to the conversation. Its safety banner also differs from the comp on purpose: the
-approved wording tells you to pay inside the app, and there is no payment feature, so it
-keeps the safety advice without the false claim.
-
-Profile shows a Trust Score and a four-factor breakdown of it. **None of it is calculated.**
-There is no scoring service, so every figure is copied from the design — including the ones
-that nearly reconcile: the four factors mean 91.5 against a displayed 92. A test pins that as
-a coincidence, because turning it into a formula would be authoring the scoring policy rather
-than fixing a rounding error.
-
-The design's reputation summary — a 4.9 average over 73 reviews, a histogram and four tag
-counts — followed the same rule until Phase 15, which **removed it** rather than sourcing it.
-Reviews are real now and deliberately publish no aggregate: no average, no total, no
-distribution, not even to the member the reviews are about. A test asserts nothing in the
-shipped tree names one.
-
-**Active Trip and the Safety Center are debug-only.** Reaching a trip in progress
-honestly needs a request, an acceptance and a departure, none of which exist — and rather
-than fake that lifecycle to unlock a screen, the route is left out of release builds
-entirely. It carries an SOS control with no emergency behaviour and a footer saying your
-live location is shared with two emergency contacts, which is not true of anything.
-
-The Safety Center is withheld for the same reason and more sharply. Its SOS card promises
-that pressing it sends your location and journey to your emergency contacts and to our
-team; a tile offers to call 112; a row says two trusted contacts have been added. There
-is no backend, no telephony, no location and no contact store, so none of that is true.
-Softening the approved safety copy would leave a surface that still reads as real, so the
-copy ships as approved and the route stays out of release builds instead. The design
-draws **one** of the eleven states an SOS control would need, and the two most likely
-real outcomes — permission denied, no contacts added — are among the ten it does not.
-[`docs/architecture.md`](docs/architecture.md) records the state model and the five
-things that must exist before the screen can be reached at all.
-
-Every screen delivers the **approved design surface**, not a production-complete
-feature. Create route still has no departure date or time control, so a one-off journey
-cannot say when it leaves; the Safety Center's three tool rows point at a trusted-contacts
-editor, a QR scanner and a block/report form that were never drawn. All of it is listed in
-[`docs/design-system.md`](docs/design-system.md) §8. With the designed screens now built,
-that list is the input to the dedicated product-gaps phase.
+Messages is a localized placeholder. Chat, fixture-backed Route Details, Active
+Trip, Verification and the Safety Center are development previews. Live location,
+scoring, identity verification, payments and messaging are outside the internal
+pilot's scope. See [Architecture](docs/architecture.md).
 
 ## Requirements
 
@@ -184,6 +139,32 @@ Only `http` and `https` are accepted. Cleartext is permitted for `10.0.2.2`,
 `127.0.0.1` and `localhost` **in debug builds only**, through
 `android/app/src/debug/res/xml/network_security_config.xml`. Release builds keep
 Android's default and deny cleartext everywhere.
+
+### Private staging on a physical Android device
+
+Start the SSH staging tunnel from the backend runbook. With the tunnel listening on
+workstation loopback and an authorized USB device attached:
+
+```bash
+adb devices -l
+adb reverse tcp:18083 tcp:18083
+flutter run --debug --dart-define=RIDEMATE_API_BASE_URL=http://127.0.0.1:18083
+# Or build the debug-signed sideload artifact and install it:
+flutter build apk --debug --dart-define=RIDEMATE_API_BASE_URL=http://127.0.0.1:18083
+adb install build/app/outputs/flutter-apk/app-debug.apk
+```
+
+Use synthetic accounts and have the staging operator relay their codes. Sign in,
+restart and confirm session recovery, then sign out and confirm the app returns to
+sign-in. Use a driver, passenger and unrelated account for publish → discover →
+request → accept → complete, and check that the unrelated account cannot obtain
+private request data. Pause the tunnel to verify the network failure and retry
+state. Remove the port forward when finished with `adb reverse --remove tcp:18083`.
+
+The pilot APK uses the explicit HTTPS endpoint and the Velora release key. The
+debug sideload uses the same application ID and a different signing certificate.
+If Android refuses an in-place install of the pilot APK, uninstall the staging
+build first. This clears its device-local data.
 
 The design-system gallery is available in debug builds at `/gallery`.
 

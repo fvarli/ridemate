@@ -1,223 +1,173 @@
 # RideMate — Session Handoff
 
-> Durable handoff for the next engineering session (human or AI). Update this file at the end of
-> every meaningful session; do not create a second handoff document. Covers **both** repositories:
+> Single durable handoff for both repositories. Update this file at every meaningful checkpoint.
+> Do not create a parallel handoff.
 >
-> * Flutter: `/home/fvarli/Desktop/MobileProjects/ridemate` (this repo)
-> * Backend: `/home/fvarli/Desktop/LaravelProjects/ridemate-backend`
->
-> **Last updated:** 2026-12-16 (Europe/Istanbul) — session: pilot inventory and database foundation (Phase 5).
+> Flutter: `/home/fvarli/Desktop/MobileProjects/ridemate`
+> Backend: `/home/fvarli/Desktop/LaravelProjects/ridemate-backend`
+> Last updated: 2026-12-17 (Europe/Istanbul), shared staging and dedicated pilot separation.
 
-## 1. Project goal
+## 1. Goal and phase
 
-A safe, auditable **internal pilot / MVP** (invite-only, about 5–20 testers, İstanbul) as soon as
-reasonably possible: SAFE MVP → REAL DEVICE → REAL INTERNAL USERS → FEEDBACK → ITERATE. Do not
-turn it into an endless infrastructure exercise, but never trade away auth security, tenant
-isolation, data protection, signing integrity, deployment integrity, backups, the KVKK/privacy
-prerequisite or release-identity correctness.
+Invite 5–20 İstanbul testers to a safe internal pilot. The path is synthetic staging →
+release-signed build on a real Android device → dedicated HTTPS pilot API → privacy
+acknowledgement and invitations → feedback. Complete independent tasks in parallel.
 
-## 2. Current phase
-
-| # | Phase | State |
-|---|---|---|
-| 1 | Development hardening | DONE |
-| 2 | Identity/security hardening | DONE |
-| 3 | Git history cleanup (AI trailers removed) | DONE — never repeat, never force-push again |
-| 4 | Velora release identity | **DONE** |
-| 5 | Pilot server infrastructure | **CURRENT — inventory complete, web isolation decision pending** |
-| 6 | Backend CI/CD | next |
-| 7 | Android signing (upload key) | next — owner action |
-| 8 | Signed APK | next |
-| 9 | Real-device E2E | next |
-| 10 | Internal pilot gate | next |
-| 11 | MVP pilot usage | goal |
-
-## 3. Completed checkpoints
-
-* History rewrite verified (commit count, trees, authors, dates, parents preserved; trailers
-  removed). Old GitHub mains: Flutter `56b20f3`, backend `b3c3624`. Do not trust those SHAs.
-* Velora identity migration: `com.lunexa.ridemate` → `com.velora.ridemate` on Android
-  (applicationId, namespace, Kotlin package path) and iOS (Runner + RunnerTests bundle ids).
-
-## 4. Git SHAs
-
-| Repo | main |
+| Phase | State |
 |---|---|
-| Flutter | Arrived at `fdeb512caaec3808e7f76df9c28b1c5ce8f4fbbe`. The current head is this handoff commit, available via `git rev-parse HEAD`. |
-| Backend | Arrived at `92ee5e613625c2a1eff9084c8e136ffcf832aac8`. See Phase 5 evidence below for the foundation commit. |
+| Development and identity/security hardening | Complete |
+| Git history cleanup and Velora identity | Complete. Never repeat cleanup or force-push |
+| Phase 5, staging and pilot infrastructure | Staging deployment rehearsed locally. Shared host awaits owner bootstrap, dedicated VPS pending |
+| Phase 6, deployment and CD | Exact-SHA manual staging sequence reviewed. Production manual deploy before enabling CD |
+| Phases 7–9, Android signing, APK, real device | Debug-signed staging APK built and verified. Device and production upload-key checkpoint pending |
+| Phases 10–11, privacy gate and pilot | Pending |
 
-At preflight, both worktrees were clean and both remotes had only `main`, with no open PRs.
+## 2. MVP scope and evidence
 
-## 5. Server facts — observed 2026-12-16
+| Capability | Backend / Flutter | Local staging rehearsal | Remaining |
+|---|---|---|---|
+| Phone OTP, profile, session | Operator relay on API, sign-in/setup/session refresh/logout in app | Relay, create, rotate and revoke pass; resend cooldown confirmed | Repeat over SSH on shared staging, app restart on device |
+| Member data boundaries and suspension | Ownership checks, session revocation and suspended driver hidden from discovery | Unrelated member denied request reads and writes. Suspension revokes, restore returns route to discovery | Verify with separate device sessions |
+| Journey lifecycle | Publish once/weekday, list, discover by exact endpoints, request/decide a date, start/complete/abort, private review | Publish → discover → request → accept → start → complete → review passed | Repeat with the staging APK |
+| Errors, limits and health | OpenAPI contract, typed client errors, request IDs, rate limits, PostgreSQL/PostGIS readiness | 401/404/422/429, liveness and readiness passed. Full suite covers per-IP thresholds | Device offline/retry and dedicated-host client-IP check |
+| Deployment and recovery | Staging and production profiles, least-privilege peer roles and scoped backups | UTF-8 migrations, catalogue, staged config/route cache, dump and disposable restore passed | Root bootstrap, repeat checks on staging, dedicated HTTPS deploy |
 
-* Pilot host `68.183.70.30`, Ubuntu **24.04.5 LTS**, nginx **1.24.0**, PostgreSQL **16.16**
-  (cluster `16/main` online, TCP **loopback only** on port 5432). The PostGIS package is absent
-  and a 3.4.2 candidate is available. The APT dry run proposed 46 new
-  packages, zero upgrades and zero removals. Ubuntu needrestart is installed. No RideMate OS accounts, application directory, enabled
-  vhost or backup helper were found. PostgreSQL RideMate database and role existence require
-  owner read access to the catalogs. The generic deployment role has no PostgreSQL peer access.
-* Memory snapshot: 1967 MiB total, 674 MiB available, 970 of 1023 MiB swap in use. Disk: 3.5 GiB
-  free, 86% used. Budget for a small on-demand FPM pool and check headroom before package
-  installation or builds. Do workstation builds away from this server.
-* PHP 8.4 FPM is active with the default and GiftLab staging pool files. Its FPM module entries
-  include PDO PostgreSQL, XML, mbstring, curl, intl, bcmath, zip and opcache. Nginx workers and
-  existing PHP 8.3 and 8.4 workers run as **www-data**. A socket permission granting that identity
-  direct FastCGI access also grants it to sibling PHP workers. The pool's own worker user alone
-  does not provide that boundary.
-* TCP 22, 80 and 443 listen on both IP families. SSH, HTTP and the TLS listener were reached
-  externally. UFW and the Certbot timer are active. Deploy cannot inspect UFW policy or the
-  certificate inventory; use a targeted owner check for those. Certbot and its nginx plugin
-  are installed (2.9 series). Existing backup helper names were observed only.
-* Public resolver 1.1.1.1 returned `api.ridemate.ferzendervarli.com A 68.183.70.30`, consistent
-  with DNS-only routing. HTTP returned 421 and TLS rejected the name. No Cloudflare action is
-  currently needed. The owner remains responsible for DNS. Keep `RIDEMATE_TRUSTED_PROXIES` unset
-  with the direct public topology.
-* Generic `deploy` has only pre-existing sibling actions and a shared PHP-FPM reload in its
-  noninteractive sudo list. RideMate root tasks are owner-run. Inventory was read-only.
-  No sibling credentials or configuration values were collected.
+A (release blockers): dedicated HTTPS endpoint, device rehearsal, production signing,
+and privacy acknowledgement/invite gate. No missing core application feature identified
+in the repo review. B (pilot important): repeat the smoke on the shared host, verify
+production TLS and recovery, and make an operator available for relays. C (post-pilot):
+real SMS, messaging, maps/live location, payments, verification, scoring, and an operator
+tool for suspended accounts' pending/active objects. D (stale): fixture-based Home and
+Profile descriptions and claims that route creation has no date/time picker. Release
+Home/Profile use the API, and route creation has departure controls. Messages is an
+honest placeholder; fixture-backed Route Details, Chat, Safety Center, Verification and
+Active Trip stay development-only. No extra KVKK consent UI is in scope.
 
-## 6. Deployment status
+## 3. Canonical Git state and changes
 
-The API is pre-deploy. Backend `docs/pilot-deployment.md` has the database and account
-foundation steps. `ops/bootstrap-root.sh` prepares the app directory, accounts, scoped
-PostgreSQL peer authentication, PostGIS and an argument-free root backup helper. Initial backup
-readability is checked by the script. It requires owner execution and the PostGIS package.
-Web activation and SSH-key provisioning are pending. The app remains off the host until its
-FastCGI socket boundary is verified. Keep the existing manual-deploy-first sequence.
+* Flutter: arrived on `9cf171fb2c42ec4c6fae157d762b3d7260c2327d`. The new README and this
+  handoff share the current main commit. Use `git rev-parse HEAD` for the handoff's own SHA.
+* Backend main: `21f747143a2138f8020cb5fe022aa8320ddcf65c`, private staging and separate
+  pilot host. Files: `ops/bootstrap-root.sh`, `docs/pilot-deployment.md`, and
+  `docs/decisions/0001-backend-stack.md`.
+* Started on clean mains, synchronized to origin, with only main and no open PRs in either
+  repository. Backend staging CI run: 50071187557. Use the commands below to verify CI per SHA.
+* CI gates both repositories. Production CD has no workflow or configured deployment in
+  this session. Runbook captures dispatch, trusted revision, production Environment,
+  backup, migrate, activate, health and readiness. Enable CD after first verified manual
+  pilot deploy. December 2026 quota rule unchanged.
 
-## 7. Release identity (authoritative: `docs/release/RELEASE_IDENTITY.md`)
+## 4. Shared host, staging only
 
-| Item | Value |
-|---|---|
-| Brand / owner / Play publisher | **Velora** (joint project; separate Velora Play account; Apple later) |
-| Android applicationId + namespace | `com.velora.ridemate` — permanent after first Play upload |
-| iOS bundle id | `com.velora.ridemate` (`.RunnerTests` for tests) |
-| Display name | RideMate (`android:label`, `CFBundleDisplayName`); `CFBundleName` `ridemate` |
-| Support email | `hello@uselunexa.com` — kept on purpose |
-| Privacy URL | `https://uselunexa.com/privacy/ridemate` (+ `/tr/`) — kept on purpose |
-| Website | `https://uselunexa.com` — kept for now |
-| Upload key (future) | `/home/fvarli/upload-keystores/ridemate_upload.jks`, alias `ridemate_upload`, PKCS12 — **not created** |
-| Firebase / deep links / OAuth | none exist |
+* Host `68.183.70.30`, Ubuntu 24.04.5 LTS, nginx 1.24, PHP 8.4 FPM, PostgreSQL 16.16
+  on loopback. Prior inventory in `9cf171f` records listening services and extensions.
+  Targeted read-only recheck found about 594 MiB available RAM, 1009/1023 MiB swap in use
+  and 3.4 GiB free on /var/www's filesystem. No staging account, directory, nginx site or
+  PostGIS installed. The generic deploy user's sudo grants do not cover staging bootstrap.
+* Shared nginx and sibling PHP workers use `www-data`. Never put production data, keys or
+  invited pilot traffic on this host. No identity, nginx, FPM, firewall or sibling changes.
+* Runbook §1.2 uses `ops/bootstrap-root.sh staging` to provision OS user and PostgreSQL
+  role/database `ridemate_stage`, checkout owner `ridemate_stage-deploy`, checkout
+  `/var/www/ridemate-staging`, and backup helper `/usr/local/sbin/ridemate_stage-backup`
+  into `/var/backups/ridemate_stage`. PostgreSQL uses Unix-socket peer, UTF-8 and PostGIS.
+  No root work has taken place on the shared host.
+* After deploy, run the synthetic-only Laravel process on `127.0.0.1:18083` as the staging
+  OS user in the foreground. Developer traffic goes through SSH. Other processes on the
+  shared host can reach loopback. Do not bind it to a public interface. Stop it after testing.
+* Staging uses `APP_ENV=staging`, debug false, private fresh key, DB cache, sync queue,
+  operator relay plus explicit acknowledgement, limits 50 OTP request / 50 verify /
+  100 refresh, and unset trusted proxies. Staging DB, relay files and backups are synthetic.
 
-## 8. Important decisions (do not re-litigate)
+## 5. Dedicated production pilot
 
-* RideMate is **Velora**, not Lunexa. Never use Lunexa Play accounts or Lunexa app keys.
-* Suspension semantics: FINAL. `rule_no_pets`: KEEP for pilot.
-* Operator-relayed pilot OTP: implemented; relay acknowledgement required outside local/testing.
-* KVKK/privacy notice is a participation prerequisite; no new consent flow.
-* Pilot rate limits (env): `RIDEMATE_LIMIT_REFRESH=100`, `RIDEMATE_LIMIT_OTP_REQUEST=50`,
-  `RIDEMATE_LIMIT_OTP_VERIFY=50`; per-number limits and registration limits unchanged.
-  Already documented in backend `docs/pilot-deployment.md` §3 — set them in the server `.env`.
-* Deploy pipeline shape: Purrenade-style exact-SHA `workflow_dispatch`, `production` Environment,
-  backup → migrate → activate → health (runbook "Planned automation"). Purrenade is a reference,
-  not a template.
-* GitHub Actions quota: do not investigate before 2027-01-01 unless a run actually fails on quota;
-  fallback is the same deploy script run locally on a validated SHA.
+* Owner must provide a dedicated Ubuntu 24.04 VPS with public IPv4, 2 GB RAM minimum,
+  preferably 2 vCPU and at least 25 GB disk, SSH and inbound 80/443. No instance provisioned.
+* `api.ridemate.ferzendervarli.com` still resolved publicly to `68.183.70.30` on
+  2026-12-17, with HTTP 421 and TLS SNI rejected. Keep Cloudflare owner-managed. When
+  the dedicated host passes the vhost HTTP check, owner changes the existing DNS-only
+  `api.ridemate` A record to its IPv4. Then verify DNS, issue TLS and verify HTTPS/redirect.
+* Dedicated nginx → PHP 8.4 FPM → Laravel → PostgreSQL 16/PostGIS. Run the production
+  foundation script with no profile argument. Complete the dedicated FPM/nginx setup and
+  scoped deployment access there. Use manual exact-SHA deploy, verified DB backup and
+  restore, and `/health`, `/ready`, migration status and operator OTP checks.
+* For direct DNS-only HTTPS keep `RIDEMATE_TRUSTED_PROXIES` unset. Keep DB cache and sync
+  queue. Pilot rate limits are 50/50/100, with per-number and registration policies untouched.
 
-## 9. Constraints
+## 6. Release, device and privacy
 
-* No AI attribution in commits/PRs (no `Co-Authored-By`, `Claude-Session`, "Generated with").
-  Use the existing global Git identity; never change Git config.
-* Stop before: identity change after first Play upload, signing-key creation, production data
-  deletion, destructive restore, force push, Cloudflare/DNS changes, touching unrelated projects.
-* RAM: Gradle via `/home/fvarli/Desktop/MobileProjects/lunexa-tools/ops/heavy.sh gradle -- <cmd>`,
-  ≥ 3 GB free first.
-* Token discipline: targeted reads, summarize logs.
+* Velora Android/iOS identifier `com.velora.ridemate`. Earlier `com.lunexa.ridemate`
+  is obsolete. Support `hello@uselunexa.com` and privacy links
+  `https://uselunexa.com/privacy/ridemate` and Turkish variant remain intentional.
+* Explicit build define `RIDEMATE_API_BASE_URL` has no fallback. Debug staging uses
+  `http://127.0.0.1:18083` with SSH tunnel and `adb reverse` on the workstation.
+  The pilot release uses `https://api.ridemate.ferzendervarli.com`.
+* Staging APK `build/app/outputs/flutter-apk/app-debug.apk` was built using the existing
+  Android debug signing key. Signature v2 and package confirmed.
+  SHA-256 `341d1cf5b690f6f5359436b12fc3791e8d0533cd19764fd91de197d617c701d6`.
+  ADB reported no attached device. No physical-device E2E completed. See Flutter README
+  for setup and smoke. The debug APK may need uninstalling before installing a pilot APK
+  with the same ID and a different certificate, clearing local staging app data.
+* Production upload key remains uncreated by this session. At the authorized signing
+  checkpoint, owner types password interactively for
+  `/home/fvarli/upload-keystores/ridemate_upload.jks`, alias `ridemate_upload`, PKCS12.
+  Follow `docs/release/RELEASE_IDENTITY.md`. No Play upload. A signed pilot sideload is
+  sufficient for first testers. Velora Play account remains an owner distribution task.
+* Before any invite, owner publishes approved privacy/KVKK notice and records the invited
+  tester's acknowledgement. Operator relays a passcode only to an invited, acknowledged
+  tester. Keep relay output private. `rule_no_pets` stays presentation-only for pilot and
+  suspension semantics stay fixed.
 
-## 10. Known blockers
+## 7. Verification and boundaries
 
-* Select an isolated web path. The shared host's nginx and sibling PHP worker identities
-  overlap. A dedicated host preserves the existing direct HTTPS design. Reusing the shared
-  host safely needs approval to change the isolation design.
-* The owner runs reviewed root bootstrap after the host decision. Review the proposed
-  PostgreSQL PostGIS package installation first and avoid any shared-service restart.
-* Release key creation requires the owner's interactive password entry. Velora Play setup
-  is needed for Play distribution. A signed sideload can prove device E2E first.
-* Publish the privacy/KVKK notice and record acknowledgement before issuing tester invites.
+* Backend Pint, PHPStan and PHPUnit passed on a disposable PostgreSQL 16/PostGIS UTF-8
+  instance. 1,460 tests and 11,663 assertions. An initial test fixture lacked the `json`
+  log channel from `.env.example`. Correcting the fixture resolved the one log test failure.
+* Local staging passed 35 live HTTP checks including OTP via the private operator command,
+  error shape, cooldown, session rotation/logout, publish/discover/book/complete/review,
+  unrelated account denial and suspension/restore. The rehearsal re-ran bootstrap SQL
+  with a least-privilege PostgreSQL role, validated migration/catalogue/config caches and
+  restored a real test archive into a separate database. Shell syntax passed. Full root
+  provisioning and peer/HBA behavior on the actual staging machine remain unverified.
+  Earlier smoke turns exposed fixture assumptions (DB driver and slug exposure). Both were
+  corrected in the rehearsal. No application behavior was changed.
+* Flutter format/analyze/tests passed, 1,519 tests. Staging APK build/signature/identity
+  passed. There were no UI changes and goldens were not rerun. No attached Android device.
+* No production/staging server writes, migrations against the server, public TLS issuance,
+  Cloudflare edits, signing key creation, production CD or Play changes this session.
 
-## 11. Risks
+## 8. Owner actions and exact next task
 
-* The shared host's swap use and free disk constrain builds, PHP workers and backup retention.
-* Ensure the deploy identity is scoped to RideMate. Run database-related Artisan commands
-  as the RideMate runtime user under peer auth. Keep OTP relay files private.
-* The public first deploy remains manual. Build deployment automation only after health,
-  readiness, backup and authentication work on the selected host.
+**MANUAL USER ACTION REQUIRED** — Use a root shell on the staging server. From a
+root-owned copy of the CI-green backend SHA, run the PostGIS APT simulation first. If the
+package transaction fits capacity and avoids upgrades/removals, install with
+`NEEDRESTART_SUSPEND=1` as in runbook §1, then run
+`sudo bash ./ops/bootstrap-root.sh staging`. Report completion without sharing secrets.
 
-## 12. Phase 5 session evidence
+**Next bounded task:** Manual exact-SHA staging deploy per runbook §1.2, with health,
+readiness and a synthetic sign-in through the tunnel. With a connected Android device,
+use the already built staging APK and run the end-to-end checks above.
 
-* Reviewed the handoff and production runbook, verified the branch/PR state, and inventoried
-  the host using the existing `deploy` SSH identity. Confirmed public DNS and HTTP/TLS behavior.
-* Prepared the database/account foundation and documented the Unix-socket peer settings.
-  The bootstrap validates PostgreSQL HBA rules and reloads configuration only when needed.
-  Its backup helper is fixed to the RideMate database, with no arguments and a private destination.
-* No root execution, deployment, migration, TLS issuance, CD work, signing, or Play upload.
-* Backend Pint, PHPStan and PHPUnit passed against a disposable PostgreSQL 16/PostGIS
-  UTF-8 cluster (1460 tests, 11663 assertions). The first run used SQL_ASCII and failed one
-  80-character name test. UTF-8 resolved it without source changes. The bootstrap and helper
-  passed shell syntax checks. HBA syntax, rerun of database SQL, schema creation as the app role
-  and archive listing passed locally. Full root execution and live restore remain pending.
-* Backend files: `ops/bootstrap-root.sh`, `docs/pilot-deployment.md`.
-  Flutter file: this handoff. Backend foundation commit `595ab9fa74f596bc7c246f2603d0d5b75bcf4ca2` was pushed to
-  `origin/main`. Flutter handoff is documentation-only. For GitHub outcomes, use the
-  `gh run list` commands below filtered by the current head.
+While staging runs, owner can provision the dedicated VPS and prepare privacy content.
+Then manually deploy the pilot with HTTPS and full health/recovery checks. Complete
+interactive signing, verify the production-targeted APK on device, record acknowledgement
+and invite the first cohort. Wire production dispatch CD after the manual path works.
 
-## 13. Previous verification — Phase 4
+## 9. Do not repeat and useful commands
 
-* Dart format and `./tool/check.sh` passed. Flutter analyzer clean, 1519 tests passed.
-* Debug APK built. Package and launchable activity confirmed under `com.velora.ridemate`.
-
-## 14. Exact next task
-
-Choose the nginx-to-PHP isolation boundary and finish the reviewed web bootstrap for the
-selected host. Prove that sibling runtimes cannot connect to RideMate's FastCGI socket before
-exposing it. On the current shared server, the owner can run targeted read-only queries for
-RideMate database and role existence, the relevant 22/80/443 UFW rules, and the RideMate
-certificate lineage. Avoid collecting sibling application settings or credentials.
-
-## 15. After the boundary decision
-
-1. Owner reviews the PostGIS install and runs the foundation script. Verify scoped database
-   access and backups. Bring up the restricted SSH key, FPM and HTTP site, validate nginx and
-   FPM, then obtain TLS after DNS and HTTP checks pass.
-2. Deploy the reviewed exact SHA by hand. Seed the pilot catalogue, verify health, readiness,
-   migration state, sync queue, unset trusted proxies, rate limits (50/50/100), operator relay
-   and a disposable backup restore. Then implement exact-SHA CD.
-3. Owner creates the upload key interactively. Build and verify a signed APK on a real device,
-   exercise invited sign-in and tenant workflows, publish the notice, then invite testers.
-
-## 16. Do not repeat
-
-History cleanup or force-pushing, the Velora identity migration, Cloudflare changes via tools,
-or quota investigation before 2027-01-01 without an actual quota failure. Do not create
-an Android signing key during server bootstrap or use the sibling deployment account for
-RideMate.
-
-## 17. Useful commands
+Never redo history cleanup, force-push, change Velora identity, read sibling secrets,
+modify sibling services, edit Cloudflare, run destructive live restores, or inspect the
+December Actions quota unless a run fails for quota. No Redis, Docker, extra proxy or
+separate consent flow is needed for this path. Use the existing Git identity and omit AI
+attribution. Build Gradle via `/home/fvarli/Desktop/MobileProjects/lunexa-tools/ops/heavy.sh gradle --`
+with the workstation memory guard.
 
 ```bash
-git -C /home/fvarli/Desktop/MobileProjects/ridemate log --oneline -3
-git -C /home/fvarli/Desktop/LaravelProjects/ridemate-backend log --oneline -3
-gh run list -R "$(git -C /home/fvarli/Desktop/MobileProjects/ridemate remote get-url origin | sed 's#.*github.com[:/]##;s#\.git$##')" -L 3
-gh run list -R fvarli/ridemate-backend -c 595ab9fa74f596bc7c246f2603d0d5b75bcf4ca2 -L 1
+git status -sb
+gh run list -R fvarli/ridemate-backend --commit 21f747143a2138f8020cb5fe022aa8320ddcf65c -L 1
+gh run list -R fvarli/ridemate --commit "$(git rev-parse HEAD)" -L 1
 dig @1.1.1.1 api.ridemate.ferzendervarli.com A +short
-curl -sSI http://api.ridemate.ferzendervarli.com/health
-curl -fsS https://api.ridemate.ferzendervarli.com/ready
-rg -n 'com\.(lunexa|velora)\.ridemate' android ios test     # identity surfaces
-./tool/check.sh                                              # Flutter gates
-flutter test test/app/release_copy_test.dart                 # identity tests
+curl -fsS http://127.0.0.1:18083/health          # staging, with tunnel up
+curl -fsS http://127.0.0.1:18083/ready
+adb reverse tcp:18083 tcp:18083
+bash tool/check.sh                             # each repository's own gates
 ```
-
-## 18. Reference docs
-
-* `docs/release/RELEASE_IDENTITY.md` — identity, signing, signed-APK verification
-* Backend `docs/pilot-deployment.md` — host, TLS/proxies, rate limits, env, DB, deploy, relay, backups
-* Backend `docs/decisions/` — ADRs 0001–0008
-* `README.md` — project overview and build commands
-
-## 19. Stale assumptions — do NOT trust
-
-* Any `com.lunexa.ridemate` reference in older notes, chats or memory — superseded 2026-12-16.
-* "Owner: Lunexa" / "second app on the unified com.lunexa root" — superseded.
-* Pre-rewrite SHAs (`56b20f3`, `b3c36248…`).
-* Backend runbook's earlier missing DNS observation — superseded by the Phase 5 public A lookup.
-* Host layout in runbook §1.1 is "to confirm", not observed.

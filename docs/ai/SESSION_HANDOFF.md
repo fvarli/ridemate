@@ -5,7 +5,7 @@
 >
 > Flutter: `/home/fvarli/Desktop/MobileProjects/ridemate`
 > Backend: `/home/fvarli/Desktop/LaravelProjects/ridemate-backend`
-> Last updated: 2026-12-17 (Europe/Istanbul), shared staging and dedicated pilot separation.
+> Last updated: 2026-12-22 (Europe/Istanbul), first physical-device run and staging smoke tool.
 
 ## 1. Goal and phase
 
@@ -19,21 +19,21 @@ acknowledgement and invitations → feedback. Complete independent tasks in para
 | Git history cleanup and Velora identity | Complete. Never repeat cleanup or force-push |
 | Phase 5, staging and pilot infrastructure | Staging deployment rehearsed locally. Shared host awaits owner bootstrap, dedicated VPS pending |
 | Phase 6, deployment and CD | Exact-SHA manual staging sequence reviewed. Production manual deploy before enabling CD |
-| Phases 7–9, Android signing, APK, real device | Debug-signed staging APK built and verified. Device and production upload-key checkpoint pending |
+| Phases 7–9, Android signing, APK, real device | Debug APK passed the member journey on a physical phone against a local staging-profile API. Production upload key pending |
 | Phases 10–11, privacy gate and pilot | Pending |
 
 ## 2. MVP scope and evidence
 
 | Capability | Backend / Flutter | Local staging rehearsal | Remaining |
 |---|---|---|---|
-| Phone OTP, profile, session | Operator relay on API, sign-in/setup/session refresh/logout in app | Relay, create, rotate and revoke pass; resend cooldown confirmed | Repeat over SSH on shared staging, app restart on device |
-| Member data boundaries and suspension | Ownership checks, session revocation and suspended driver hidden from discovery | Unrelated member denied request reads and writes. Suspension revokes, restore returns route to discovery | Verify with separate device sessions |
-| Journey lifecycle | Publish once/weekday, list, discover by exact endpoints, request/decide a date, start/complete/abort, private review | Publish → discover → request → accept → start → complete → review passed | Repeat with the staging APK |
-| Errors, limits and health | OpenAPI contract, typed client errors, request IDs, rate limits, PostgreSQL/PostGIS readiness | 401/404/422/429, liveness and readiness passed. Full suite covers per-IP thresholds | Device offline/retry and dedicated-host client-IP check |
+| Phone OTP, profile, session | Operator relay on API, sign-in/setup/session refresh/logout in app | Relay, create, rotate and revoke pass; resend cooldown confirmed | Restart, update, revoked session pass on device. Repeat over SSH on shared staging |
+| Member data boundaries and suspension | Ownership checks, session revocation and suspended driver hidden from discovery | Unrelated member denied request reads and writes. Suspension revokes, restore returns route to discovery | None. Device shows "Your session has ended" |
+| Journey lifecycle | Publish once/weekday, list, discover by exact endpoints, request/decide a date, start/complete/abort, private review | Publish → discover → request → accept → start → complete → review passed | None on the device: both roles passed 2026-12-22 |
+| Errors, limits and health | OpenAPI contract, typed client errors, request IDs, rate limits, PostgreSQL/PostGIS readiness | 401/404/422/429, liveness and readiness passed. Full suite covers per-IP thresholds | Dedicated-host client-IP check. Offline command and retry passed on device |
 | Deployment and recovery | Staging and production profiles, least-privilege peer roles and scoped backups | UTF-8 migrations, catalogue, staged config/route cache, dump and disposable restore passed | Root bootstrap, repeat checks on staging, dedicated HTTPS deploy |
 
-A (release blockers): dedicated HTTPS endpoint, device rehearsal, production signing,
-and privacy acknowledgement/invite gate. No missing core application feature identified
+A (release blockers): dedicated HTTPS endpoint, production signing, and privacy
+notice/acknowledgement/invite gate. No missing core application feature identified
 in the repo review. B (pilot important): repeat the smoke on the shared host, verify
 production TLS and recovery, and make an operator available for relays. C (post-pilot):
 real SMS, messaging, maps/live location, payments, verification, scoring, and an operator
@@ -45,13 +45,20 @@ Active Trip stay development-only. No extra KVKK consent UI is in scope.
 
 ## 3. Canonical Git state and changes
 
-* Flutter: arrived on `9cf171fb2c42ec4c6fae157d762b3d7260c2327d`. The new README and this
-  handoff share the current main commit. Use `git rev-parse HEAD` for the handoff's own SHA.
-* Backend main: `21f747143a2138f8020cb5fe022aa8320ddcf65c`, private staging and separate
-  pilot host. Files: `ops/bootstrap-root.sh`, `docs/pilot-deployment.md`, and
-  `docs/decisions/0001-backend-stack.md`.
+* Never write "the current SHA" of this file here: a commit cannot contain its own SHA. Use
+  `git rev-parse HEAD`. The SHAs below are the last commits that changed code.
+* Flutter code: `5e14963e746183aa20edee7158deb8375c312bcf`, CI run 51004458631 green (the
+  APK job needed one rerun: Maven answered 429 to the runner).
+* Backend: `d00df5bb9920e21af1c09c100558064cd5579d81`, CI run 51004464029 green. It adds only
+  `tool/staging-smoke.py` and its runbook paragraph. Application code is unchanged since
+  `21f747143a2138f8020cb5fe022aa8320ddcf65c`.
+* Fixed 2026-12-22, during the device run: ask/withdraw/accept/decline succeeded on the
+  server but were reported as failures, because the client required `my_review` in command
+  answers (only the two listings carry it); Home stayed stale after publish, cancel, trip
+  commands and asking; a published draft stayed filled in and a second tap duplicated the
+  route; the departure date was cut off at phone width.
 * Started on clean mains, synchronized to origin, with only main and no open PRs in either
-  repository. Backend staging CI run: 50071187557. Use the commands below to verify CI per SHA.
+  repository. Use the commands below to verify CI per SHA.
 * CI gates both repositories. Production CD has no workflow or configured deployment in
   this session. Runbook captures dispatch, trusted revision, production Environment,
   backup, migrate, activate, health and readiness. Enable CD after first verified manual
@@ -101,17 +108,20 @@ Active Trip stay development-only. No extra KVKK consent UI is in scope.
 * Explicit build define `RIDEMATE_API_BASE_URL` has no fallback. Debug staging uses
   `http://127.0.0.1:18083` with SSH tunnel and `adb reverse` on the workstation.
   The pilot release uses `https://api.ridemate.ferzendervarli.com`.
-* Staging APK `build/app/outputs/flutter-apk/app-debug.apk` was built using the existing
-  Android debug signing key. Signature v2 and package confirmed.
-  SHA-256 `341d1cf5b690f6f5359436b12fc3791e8d0533cd19764fd91de197d617c701d6`.
-  ADB reported no attached device. No physical-device E2E completed. See Flutter README
-  for setup and smoke. The debug APK may need uninstalling before installing a pilot APK
-  with the same ID and a different certificate, clearing local staging app data.
+* Staging APK `build/app/outputs/flutter-apk/app-debug.apk`, built from `5e14963`, SHA-256
+  `3c3887ca2a2cd452d01ce5ecd5f2adead175da39e2b36c79653903e92f35e5c5`. Installed on an
+  OPPO CPH2021 (Android 11). A pilot APK has a different certificate, so uninstall the
+  debug app first; that clears its local data.
+* Known pilot limitation, by design: a cold start without network shows the sign-in screen
+  but keeps the credential. Tell testers to reconnect and reopen the app, not to ask for a
+  new code. A cancelled route still shows Start, and the server refuses it.
 * Production upload key remains uncreated by this session. At the authorized signing
   checkpoint, owner types password interactively for
   `/home/fvarli/upload-keystores/ridemate_upload.jks`, alias `ridemate_upload`, PKCS12.
   Follow `docs/release/RELEASE_IDENTITY.md`. No Play upload. A signed pilot sideload is
   sufficient for first testers. Velora Play account remains an owner distribution task.
+* **The recorded privacy URLs return 404** (`/privacy/ridemate` and `/tr/privacy/ridemate`,
+  checked 2026-12-22). No notice text exists in either repository.
 * Before any invite, owner publishes approved privacy/KVKK notice and records the invited
   tester's acknowledgement. Operator relays a passcode only to an invited, acknowledged
   tester. Keep relay output private. `rule_no_pets` stays presentation-only for pilot and
@@ -119,21 +129,19 @@ Active Trip stay development-only. No extra KVKK consent UI is in scope.
 
 ## 7. Verification and boundaries
 
-* Backend Pint, PHPStan and PHPUnit passed on a disposable PostgreSQL 16/PostGIS UTF-8
-  instance. 1,460 tests and 11,663 assertions. An initial test fixture lacked the `json`
-  log channel from `.env.example`. Correcting the fixture resolved the one log test failure.
-* Local staging passed 35 live HTTP checks including OTP via the private operator command,
-  error shape, cooldown, session rotation/logout, publish/discover/book/complete/review,
-  unrelated account denial and suspension/restore. The rehearsal re-ran bootstrap SQL
-  with a least-privilege PostgreSQL role, validated migration/catalogue/config caches and
-  restored a real test archive into a separate database. Shell syntax passed. Full root
-  provisioning and peer/HBA behavior on the actual staging machine remain unverified.
-  Earlier smoke turns exposed fixture assumptions (DB driver and slug exposure). Both were
-  corrected in the rehearsal. No application behavior was changed.
-* Flutter format/analyze/tests passed, 1,519 tests. Staging APK build/signature/identity
-  passed. There were no UI changes and goldens were not rerun. No attached Android device.
-* No production/staging server writes, migrations against the server, public TLS issuance,
-  Cloudflare edits, signing key creation, production CD or Play changes this session.
+* 2026-12-22, backend: CI ran Pint, PHPStan and PHPUnit on `d00df5b`. PHPUnit was not run
+  locally. The staging profile at `21f7471` was rehearsed locally on a disposable PostgreSQL
+  16/PostGIS: 19 migrations, catalogue, config/route cache, `/health`, `/ready`, and a
+  backup restored into a separate database with identical counts.
+* `tool/staging-smoke.py` in the backend passed 46 of 46 checks in 46 s against that release.
+  It refuses anything but a `staging` environment on the exact SHA.
+* 2026-12-22, Flutter: format and analyze clean, 1,528 tests and 43 goldens passed.
+* Device, across the day's builds, against the local API over `adb reverse`, not the shared host: OTP sign-in, restart,
+  app update, publish, accept, decline, start, complete, review, cancel, search, request,
+  withdraw (offline failure, then retry), automatic token refresh, suspension, sign-out.
+* Not verified: root provisioning and peer/HBA on a real server, public TLS, a release-signed
+  APK, aborting a trip on the device, a second physical phone.
+* No server writes, Cloudflare edits, key creation, production CD or Play changes so far.
 
 ## 8. Owner actions and exact next task
 
@@ -143,9 +151,10 @@ package transaction fits capacity and avoids upgrades/removals, install with
 `NEEDRESTART_SUSPEND=1` as in runbook §1, then run
 `sudo bash ./ops/bootstrap-root.sh staging`. Report completion without sharing secrets.
 
-**Next bounded task:** Manual exact-SHA staging deploy per runbook §1.2, with health,
-readiness and a synthetic sign-in through the tunnel. With a connected Android device,
-use the already built staging APK and run the end-to-end checks above.
+**Next bounded task:** once the owner supplies a dedicated VPS, run the production
+foundation and the first manual exact-SHA deploy there (runbook §1, §6, §8). If the staging
+bootstrap is done first, deploy per §1.2 and run `tool/staging-smoke.py`; the device journey
+itself needs no repeat before that.
 
 While staging runs, owner can provision the dedicated VPS and prepare privacy content.
 Then manually deploy the pilot with HTTPS and full health/recovery checks. Complete
@@ -163,7 +172,7 @@ with the workstation memory guard.
 
 ```bash
 git status -sb
-gh run list -R fvarli/ridemate-backend --commit 21f747143a2138f8020cb5fe022aa8320ddcf65c -L 1
+gh run list -R fvarli/ridemate-backend --commit d00df5bb9920e21af1c09c100558064cd5579d81 -L 1
 gh run list -R fvarli/ridemate --commit "$(git rev-parse HEAD)" -L 1
 dig @1.1.1.1 api.ridemate.ferzendervarli.com A +short
 curl -fsS http://127.0.0.1:18083/health          # staging, with tunnel up

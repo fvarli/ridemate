@@ -42,6 +42,7 @@ import '../../../core/format/rm_text_conventions.dart';
 import '../../../core/icons/rm_icons.dart';
 import '../../../core/routes/departure.dart';
 import '../../../core/routes/my_route.dart';
+import '../../../core/routes/published_route.dart';
 import '../../../core/theme/tokens/rm_colors.dart';
 import '../../../core/theme/tokens/rm_spacing.dart';
 import '../../../core/theme/tokens/rm_typography.dart';
@@ -277,7 +278,9 @@ class _Detail extends ConsumerWidget {
     );
   }
 
-  bool get _canStart => row.trip?.state == TripState.notStarted;
+  bool get _canStart =>
+      row.route.status == RouteStatus.published &&
+      row.trip?.state == TripState.notStarted;
 
   bool get _canEnd => row.trip?.state == TripState.inProgress;
 
@@ -313,8 +316,8 @@ class _Detail extends ConsumerWidget {
     };
   }
 
-  /// The same rule the card uses, for the same reason: the lifecycle decides,
-  /// and nothing here consults a clock, a route status or a passenger.
+  /// The same rule the card uses, for the same reason: the server's status and
+  /// lifecycle decide, and nothing here consults a clock or a passenger.
   List<Widget> _actions(
     BuildContext context,
     WidgetRef ref,

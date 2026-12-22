@@ -101,13 +101,16 @@ class MyRouteCard extends StatelessWidget {
 
   /// Whether there is a journey left to begin.
   ///
-  /// The whole condition. Everything that decides whether Start will be
-  /// ACCEPTED — the departure instant in the route's own timezone, whether the
-  /// plan recurs, whether it still stands — belongs to the backend, which
-  /// answers with a reason this screen can say out loud. A client that
-  /// pre-judged any of it would eventually hide a Start the API would have
-  /// taken, and would do so silently.
-  bool get _canStart => row.trip?.state == TripState.notStarted;
+  /// Both halves are the server's own answers. A cancelled journey is final and
+  /// was never begun, so Start there could only ever be refused. Everything
+  /// else that decides whether Start will be ACCEPTED — the departure instant
+  /// in the route's own timezone, whether the plan recurs — belongs to the
+  /// backend, which answers with a reason this screen can say out loud. A
+  /// client that pre-judged it would eventually hide a Start the API would
+  /// have taken, and would do so silently.
+  bool get _canStart =>
+      route.status == RouteStatus.published &&
+      row.trip?.state == TripState.notStarted;
 
   /// Whether there is a journey under way to end.
   ///
@@ -251,13 +254,10 @@ class MyRouteCard extends StatelessWidget {
                 variant: RmButtonVariant.outline,
                 onPressed: onOpenRequests,
               ),
-              // Offered on exactly the server's own answer, and on nothing
-              // else. Not the departure clock — the device's or the server's:
+              // Not the departure clock — the device's or the server's:
               // `departureState` would hide Start precisely when the backend
               // allows it, since a journey may only begin once its departure
-              // has been reached. Not the route's status either: a withdrawn
-              // journey answers `route_unavailable`, which is the server
-              // saying so rather than this card guessing it.
+              // has been reached.
               if (_canStart)
                 RmButton(
                   label: l10n.myRoutesStartTrip,

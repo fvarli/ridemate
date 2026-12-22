@@ -792,7 +792,7 @@ void main() {
     });
   });
 
-  group('Start is offered on the lifecycle, and on nothing else', () {
+  group('Start is offered on what the server states, never on a clock', () {
     testWidgets('a journey nobody started offers Start', (
       WidgetTester tester,
     ) async {
@@ -851,9 +851,9 @@ void main() {
       expect(find.text('Rotayı iptal et'), findsNothing);
     });
 
-    /// And a withdrawn one too: whether it may be started is the server's
-    /// answer, and it has one — `route_unavailable`.
-    testWidgets('a withdrawn journey still offers Start', (
+    /// Cancellation is final and the server has already stated it, so Start
+    /// here could only ever answer `route_unavailable`.
+    testWidgets('a withdrawn journey does not offer Start', (
       WidgetTester tester,
     ) async {
       await pump(
@@ -868,7 +868,7 @@ void main() {
         ],
       );
 
-      expect(find.text('Yolculuğu başlat'), findsOneWidget);
+      expect(find.text('Yolculuğu başlat'), findsNothing);
     });
   });
 

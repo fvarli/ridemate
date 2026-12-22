@@ -258,6 +258,26 @@ void main() {
       expect(find.text('Yolculuğu yarıda bırak'), findsNothing);
     });
 
+    testWidgets('a cancelled journey offers nothing', (
+      WidgetTester tester,
+    ) async {
+      await pump(
+        tester,
+        rows: <MyRoute>[
+          fakeMyRoute(
+            id: kId,
+            status: RouteStatus.cancelled,
+            cancelledAt: '2026-08-28T10:00:00+00:00',
+          ),
+        ],
+      );
+
+      expect(find.text('Durum'), findsOneWidget);
+      expect(find.text('Yolculuğu başlat'), findsNothing);
+      expect(find.text('Yolculuğu tamamla'), findsNothing);
+      expect(find.text('Yolculuğu yarıda bırak'), findsNothing);
+    });
+
     testWidgets('a running journey offers both endings', (
       WidgetTester tester,
     ) async {

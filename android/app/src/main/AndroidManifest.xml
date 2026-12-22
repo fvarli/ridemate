@@ -7,7 +7,10 @@
          notifications arrive with the product behaviour that needs them. -->
     <uses-permission android:name="android.permission.INTERNET"/>
 
+    <!-- allowBackup is off: the app keeps a session credential, which must not
+         be copied into a cloud backup or restored onto another phone. -->
     <application
+        android:allowBackup="false"
         android:label="RideMate"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

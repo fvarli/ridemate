@@ -138,6 +138,14 @@ void main() {
       expect(declared, <String>['android.permission.INTERNET']);
     });
 
+    test('the session credential stays out of Android backups', () {
+      final String manifest = File(
+        'android/app/src/main/AndroidManifest.xml',
+      ).readAsStringSync();
+
+      expect(manifest, contains('android:allowBackup="false"'));
+    });
+
     test('no product permission is declared ahead of its behaviour', () {
       final String manifest = File(
         'android/app/src/main/AndroidManifest.xml',

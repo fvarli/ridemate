@@ -100,24 +100,45 @@ keyAlias=ridemate_upload
 keyPassword=…        # PKCS12: the same value as storePassword
 ```
 
-Keep the keystore and its password outside the repository and backed up. **The upload key
-cannot be replaced without Play's key-reset process**, so losing it is expensive.
+**Back the key up before the first build is handed out.** For sideloaded testers there is no key
+reset: an APK signed with another key cannot update the installed app, so every tester would
+have to uninstall it.
+
+1. Record `sha256sum /home/fvarli/upload-keystores/ridemate_upload.jks`.
+2. Copy the file to at least one place that is not this computer, such as an encrypted USB drive
+   or the owner's password manager as an attachment.
+3. Store the password in the password manager, separately from a USB copy.
+4. Prove the copy: its `sha256sum` matches, and `keytool -list -keystore <copy>` opens it.
+
+Never send the keystore or its password by chat or e-mail, and never commit either.
 
 ### Building and verifying the signed pilot APK
 
+Run from the repository root with a clean tree on a CI-green commit. `heavy.sh` is the
+workstation's build guard (one Gradle job at a time, memory check).
+
 ```bash
-flutter build apk --release \
+export PATH=/home/fvarli/dev/flutter/bin:$PATH
+/home/fvarli/Desktop/MobileProjects/lunexa-tools/ops/heavy.sh gradle -- \
+  flutter build apk --release \
   --dart-define=RIDEMATE_API_BASE_URL=https://api.ridemate.ferzendervarli.com
 
 APK=build/app/outputs/flutter-apk/app-release.apk
-"$ANDROID_HOME"/build-tools/<version>/apksigner verify --verbose --print-certs "$APK"
-"$ANDROID_HOME"/build-tools/<version>/aapt2 dump badging "$APK" | grep -E "package:|debuggable"
-keytool -list -v -keystore /home/fvarli/upload-keystores/ridemate_upload.jks -alias ridemate_upload | grep SHA-256
+TOOLS=/home/fvarli/Android/Sdk/build-tools/36.1.0
+"$TOOLS"/apksigner verify --verbose --print-certs "$APK"
+"$TOOLS"/aapt2 dump badging "$APK" | grep -E "package:|debuggable"
+keytool -list -v -keystore /home/fvarli/upload-keystores/ridemate_upload.jks -alias ridemate_upload | grep SHA256
+git rev-parse HEAD && sha256sum "$APK"
 ```
+
+Record the last two lines together in the handoff. Testers receive the file whose SHA-256 was
+recorded, never a rebuilt one. Each new pilot build needs a higher `versionCode` in
+`pubspec.yaml`, or Android refuses the update.
 
 The checks:
 
-* `apksigner` reports `Verifies`, and its certificate SHA-256 equals the keystore's.
+* `apksigner` reports `Verifies`, and its certificate SHA-256 equals the keystore's
+  (`keytool` prints it in capitals with colons, `apksigner` in lower case without).
 * The package is `com.velora.ridemate` and no `application-debuggable` line appears.
 * The base URL is HTTPS. Release builds have no cleartext exception, so a plain-HTTP URL would
   fail at the first request.
@@ -139,8 +160,8 @@ verified with `apksigner verify`, which reports `DOES NOT VERIFY`.
 - [ ] Store title (must fit 30 chars on Play, 30 on App Store)
 - [ ] Store category — likely *Travel & Local* (Play) / *Travel* (App Store)
 - [ ] App icon (`flutter_launcher_icons` added at that point, not before)
-- [ ] Data-safety / privacy-nutrition declarations — significant, since the product
-      handles identity verification, live location and emergency contacts
+- [ ] Data-safety / privacy-nutrition declarations. Base them on what the shipped build
+      does (`PRIVACY_NOTICE_DRAFT.md`), not on planned features
 - [ ] **Signing keystore.** The *mechanism* is prepared and fail-closed (see above), and
       the ignore rules are in place before any key exists. The item stays **open** until a
       real private upload keystore exists and a signed release artifact has been built and

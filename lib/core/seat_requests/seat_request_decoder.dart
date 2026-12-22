@@ -76,8 +76,23 @@ abstract final class SeatRequestDecoder {
     return date;
   }
 
-  /// One of the caller's own askings.
-  static MySeatRequest mine(Object? value, int status) {
+  /// One of the caller's own askings, as the listing carries it.
+  static MySeatRequest mine(Object? value, int status) =>
+      _mine(value, status, listed: true);
+
+  /// One of the caller's own askings, as asking or withdrawing answers.
+  ///
+  /// THE COMMANDS DO NOT CARRY `my_review`, AND THAT IS THE CONTRACT. Only the
+  /// two listings do. Requiring it here refused the answer to a command the
+  /// server had already carried out, and told the member it had failed.
+  static MySeatRequest mineFromCommand(Object? value, int status) =>
+      _mine(value, status, listed: false);
+
+  static MySeatRequest _mine(
+    Object? value,
+    int status, {
+    required bool listed,
+  }) {
     if (value is! Map<String, Object?>) throw RouteDecoder.malformed(status);
 
     final Object? id = value['id'];
@@ -91,15 +106,28 @@ abstract final class SeatRequestDecoder {
       decidedAt: _optionalInstant(value, 'decided_at', status),
       withdrawnAt: _optionalInstant(value, 'withdrawn_at', status),
       route: _route(value['route'], status),
-      // Required and nullable: a response without the key is not this
+      // Required and nullable on a listing: a response without the key is not this
       // contract, and reading absence as "not reviewed" would offer the
       // control on a journey this member has already rated.
-      myReview: ReviewDecoder.within(value, status),
+      myReview: listed ? ReviewDecoder.within(value, status) : null,
     );
   }
 
   /// One asking on a journey the caller published.
-  static IncomingSeatRequest incoming(Object? value, int status) {
+  static IncomingSeatRequest incoming(Object? value, int status) =>
+      _incoming(value, status, listed: true);
+
+  /// One asking, as accepting or declining it answers.
+  ///
+  /// Without `my_review`, for the reason [mineFromCommand] gives.
+  static IncomingSeatRequest incomingFromCommand(Object? value, int status) =>
+      _incoming(value, status, listed: false);
+
+  static IncomingSeatRequest _incoming(
+    Object? value,
+    int status, {
+    required bool listed,
+  }) {
     if (value is! Map<String, Object?>) throw RouteDecoder.malformed(status);
 
     final Object? id = value['id'];
@@ -113,10 +141,10 @@ abstract final class SeatRequestDecoder {
       decidedAt: _optionalInstant(value, 'decided_at', status),
       withdrawnAt: _optionalInstant(value, 'withdrawn_at', status),
       passenger: member(value['passenger'], status),
-      // Required and nullable: a response without the key is not this
+      // Required and nullable on a listing: a response without the key is not this
       // contract, and reading absence as "not reviewed" would offer the
       // control on a journey this member has already rated.
-      myReview: ReviewDecoder.within(value, status),
+      myReview: listed ? ReviewDecoder.within(value, status) : null,
     );
   }
 

@@ -110,6 +110,14 @@ Map<String, Object?> _incoming({
   'my_review': myReview,
 };
 
+/// A row as a COMMAND answers with it: everything but `my_review`.
+///
+/// Asking, withdrawing, accepting and declining all answer without that key;
+/// only the two listings carry it. These fixtures once added it, which hid
+/// that every one of those answers was being refused.
+Map<String, Object?> _answered(Map<String, Object?> row) =>
+    <String, Object?>{...row}..remove('my_review');
+
 void main() {
   group('Statuses', () {
     test('all four decode, and a fifth refuses the response', () {
@@ -534,8 +542,8 @@ void main() {
       '201 is a new request and 200 is the one that already landed',
       () async {
         final FakeSeatRequestBackend backend = FakeSeatRequestBackend()
-          ..enqueue(201, <String, Object?>{'seat_request': _mine()})
-          ..enqueue(200, <String, Object?>{'seat_request': _mine()});
+          ..enqueue(201, <String, Object?>{'seat_request': _answered(_mine())})
+          ..enqueue(200, <String, Object?>{'seat_request': _answered(_mine())});
 
         final SeatRequestRepository repository = backend.repository();
 
@@ -559,7 +567,7 @@ void main() {
 
     test('the client id is what the request carries', () async {
       final FakeSeatRequestBackend backend = FakeSeatRequestBackend()
-        ..enqueue(201, <String, Object?>{'seat_request': _mine()});
+        ..enqueue(201, <String, Object?>{'seat_request': _answered(_mine())});
 
       await backend.repository().ask(routeId: _routeId, requestId: _requestId);
 
@@ -575,7 +583,7 @@ void main() {
     /// intent is keyed by it.
     test('the named service date is sent as the contract spells it', () async {
       final FakeSeatRequestBackend backend = FakeSeatRequestBackend()
-        ..enqueue(201, <String, Object?>{'seat_request': _mine()});
+        ..enqueue(201, <String, Object?>{'seat_request': _answered(_mine())});
 
       await backend.repository().ask(
         routeId: _routeId,
@@ -590,7 +598,7 @@ void main() {
     /// key with a null value, and a one-off route derives its own.
     test('no service_date key is sent when none is named', () async {
       final FakeSeatRequestBackend backend = FakeSeatRequestBackend()
-        ..enqueue(201, <String, Object?>{'seat_request': _mine()});
+        ..enqueue(201, <String, Object?>{'seat_request': _answered(_mine())});
 
       await backend.repository().ask(routeId: _routeId, requestId: _requestId);
 
@@ -601,7 +609,7 @@ void main() {
     /// is what a card is then shown — never the day this client asked for.
     test('the response day is what the asking reports', () async {
       final FakeSeatRequestBackend backend = FakeSeatRequestBackend()
-        ..enqueue(201, <String, Object?>{'seat_request': _mine()});
+        ..enqueue(201, <String, Object?>{'seat_request': _answered(_mine())});
 
       final SeatRequested result = await backend.repository().ask(
         routeId: _routeId,
@@ -610,6 +618,86 @@ void main() {
       );
 
       expect(result.request.serviceDate.iso, '2026-09-14');
+    });
+  });
+
+  group('A command answers without my_review', () {
+    /// CARRIES WEIGHT. Found on a phone: the server accepted the passenger and
+    /// the driver was told the request could not be answered.
+    test('and all four commands are still read as done', () async {
+      final FakeSeatRequestBackend backend = FakeSeatRequestBackend()
+        ..enqueue(201, <String, Object?>{'seat_request': _answered(_mine())})
+        ..enqueue(200, <String, Object?>{
+          'seat_request': _answered(_mine(status: 'withdrawn')),
+        })
+        ..enqueue(200, <String, Object?>{
+          'seat_request': _answered(_incoming(status: 'accepted')),
+        })
+        ..enqueue(200, <String, Object?>{
+          'seat_request': _answered(_incoming(status: 'declined')),
+        });
+      final SeatRequestRepository repository = backend.repository();
+
+      final SeatRequested asked = await repository.ask(
+        routeId: _routeId,
+        requestId: _requestId,
+      );
+      expect(asked.wasAlreadyRequested, isFalse);
+      expect(asked.request.myReview, isNull);
+
+      expect(
+        (await repository.withdraw(_requestId)).status,
+        SeatRequestStatus.withdrawn,
+      );
+      expect(
+        (await repository.accept(_requestId)).status,
+        SeatRequestStatus.accepted,
+      );
+      expect(
+        (await repository.decline(_requestId)).status,
+        SeatRequestStatus.declined,
+      );
+    });
+
+    test('while a listing row without it is still refused', () {
+      expect(
+        () => SeatRequestDecoder.mine(_answered(_mine()), 200),
+        throwsA(isA<RmFailure>()),
+      );
+      expect(
+        () => SeatRequestDecoder.incoming(_answered(_incoming()), 200),
+        throwsA(isA<RmFailure>()),
+      );
+    });
+
+    test('and an accepted row changes on the driver list', () async {
+      final FakeSeatRequestBackend backend = FakeSeatRequestBackend()
+        ..enqueue(200, <String, Object?>{
+          'seat_requests': <Object?>[_incoming()],
+          'next_cursor': null,
+        })
+        ..enqueue(200, <String, Object?>{
+          'seat_request': _answered(_incoming(status: 'accepted')),
+        });
+      final ProviderContainer container = _container(backend);
+      addTearDown(container.dispose);
+      container.listen(incomingSeatRequestsProvider(_routeId), (_, _) {});
+      await container.read(incomingSeatRequestsProvider(_routeId).future);
+
+      final RmFailure? failure = await container
+          .read(incomingSeatRequestsProvider(_routeId).notifier)
+          .accept(_requestId);
+
+      expect(failure, isNull);
+      expect(
+        container
+            .read(incomingSeatRequestsProvider(_routeId))
+            .value!
+            .requests
+            .single
+            .status,
+        SeatRequestStatus.accepted,
+      );
     });
   });
 

@@ -128,7 +128,7 @@ class ApiSeatRequestRepository implements SeatRequestRepository {
     );
 
     return SeatRequested(
-      request: SeatRequestDecoder.mine(
+      request: SeatRequestDecoder.mineFromCommand(
         response.json?['seat_request'],
         response.status,
       ),
@@ -175,7 +175,7 @@ class ApiSeatRequestRepository implements SeatRequestRepository {
       ),
     );
 
-    return SeatRequestDecoder.mine(
+    return SeatRequestDecoder.mineFromCommand(
       response.json?['seat_request'],
       response.status,
     );
@@ -220,7 +220,7 @@ class ApiSeatRequestRepository implements SeatRequestRepository {
       ),
     );
 
-    return SeatRequestDecoder.incoming(
+    return SeatRequestDecoder.incomingFromCommand(
       response.json?['seat_request'],
       response.status,
     );

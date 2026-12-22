@@ -46,6 +46,9 @@ class _Backend implements SeatRequestRepository {
   RmFailure? failure;
   Completer<void>? gate;
 
+  /// How many times the member's own askings were read.
+  int mineCalls = 0;
+
   @override
   Future<SeatRequested> ask({
     required String routeId,
@@ -67,8 +70,14 @@ class _Backend implements SeatRequestRepository {
   }
 
   @override
-  Future<MySeatRequestsResult> mine({String? cursor, int limit = 20}) async =>
-      const MySeatRequestsResult(requests: <MySeatRequest>[], nextCursor: null);
+  Future<MySeatRequestsResult> mine({String? cursor, int limit = 20}) async {
+    mineCalls++;
+
+    return const MySeatRequestsResult(
+      requests: <MySeatRequest>[],
+      nextCursor: null,
+    );
+  }
 
   @override
   Future<IncomingSeatRequestsResult> forRoute(
@@ -153,6 +162,19 @@ void main() {
 
     return c;
   }
+
+  /// Home stays mounted beneath Search and lists the member's askings.
+  test('asking for a seat re-reads the askings a screen is showing', () async {
+    final ProviderContainer c = container();
+    c.listen(mySeatRequestsProvider, (_, _) {});
+    await c.read(mySeatRequestsProvider.future);
+    expect(backend.mineCalls, 1);
+
+    await controllerIn(c).request(onMonday);
+    await c.read(mySeatRequestsProvider.future);
+
+    expect(backend.mineCalls, 2);
+  });
 
   /// CARRIES WEIGHT. Two days of one plan do not share an id.
   ///

@@ -645,8 +645,12 @@ class FakeJourneys implements JourneysRepository {
   final List<Journey> journeys;
   final RmFailure? failure;
 
+  /// How many times the feed was read.
+  int pageCalls = 0;
+
   @override
   Future<MyJourneysResult> page({String? cursor, int limit = 20}) async {
+    pageCalls++;
     final RmFailure? thrown = failure;
     if (thrown != null) throw thrown;
 

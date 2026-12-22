@@ -23,7 +23,6 @@ import 'package:ridemate/core/widgets/rm_nav_bar.dart';
 import 'package:ridemate/features/create_route/application/create_route_providers.dart';
 import 'package:ridemate/features/create_route/application/place_catalogue_providers.dart';
 import 'package:ridemate/features/create_route/application/publication_providers.dart';
-import 'package:ridemate/features/create_route/domain/create_route_draft.dart';
 import 'package:ridemate/features/create_route/presentation/create_route_screen.dart';
 import 'package:ridemate/features/home/presentation/home_screen.dart';
 import 'package:ridemate/features/onboarding/application/onboarding_controller.dart';
@@ -165,7 +164,7 @@ void main() {
       expect(find.text('Pzt–Cum · 08:00 kalkış'), findsNothing);
     });
 
-    testWidgets('publishing changes nothing and stays on the screen', (
+    testWidgets('publishing says so, stays on the screen and clears the form', (
       WidgetTester tester,
     ) async {
       final ProviderContainer container = await _pumpApp(tester);
@@ -187,16 +186,16 @@ void main() {
           .setDepartureTime(const DepartureTime(hour: 8, minute: 25));
       await tester.pump();
 
-      // What publishing must not change is whatever the driver has entered —
-      // not the screen's opening state, which they have already edited.
-      final CreateRouteDraft before = container.read(createRouteDraftProvider);
+      expect(container.read(createRouteDraftProvider).isComplete, isTrue);
 
       await tester.tap(find.text('Rotayı yayınla'));
       await tester.pump();
 
       expect(find.text('Rotan yayınlandı.'), findsOneWidget);
       expect(find.byType(CreateRouteScreen), findsOneWidget);
-      expect(container.read(createRouteDraftProvider), before);
+      // Left filled in, a second tap would publish the same journey twice.
+      expect(container.read(createRouteDraftProvider).isComplete, isFalse);
+      expect(find.text('Kalkış noktası seç'), findsOneWidget);
     });
   });
 }

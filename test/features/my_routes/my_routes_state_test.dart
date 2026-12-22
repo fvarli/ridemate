@@ -7,6 +7,7 @@ import 'package:ridemate/core/routes/my_route.dart';
 import 'package:ridemate/core/routes/published_route.dart';
 import 'package:ridemate/core/trips/trip_decoder.dart';
 import 'package:ridemate/core/trips/trip_lifecycle.dart';
+import 'package:ridemate/features/journeys/application/journeys_providers.dart';
 import 'package:ridemate/features/my_routes/application/my_routes_providers.dart';
 import 'package:ridemate/features/my_routes/data/my_routes_repository.dart';
 import 'package:ridemate/features/my_routes/domain/my_routes_page.dart';
@@ -288,6 +289,45 @@ void main() {
       expect(routes.cursors, <String?>[null, 'more', null]);
       expect(idsOf(after), <String>['z']);
       expect(after.nextCursor, 'fresh');
+    });
+  });
+
+  group('The journeys feed, held by Home beneath this screen', () {
+    test('is read again after a trip command and after a cancel', () async {
+      final FakeJourneys journeys = FakeJourneys();
+      final FakeMyRoutesRepository routes = FakeMyRoutesRepository(
+        pages: <MyRoutesResult>[
+          page(<String>['a']),
+        ],
+      );
+      final ProviderContainer c = ProviderContainer(
+        overrides: <Override>[
+          myRoutesRepositoryProvider.overrideWithValue(routes),
+          journeysRepositoryProvider.overrideWithValue(journeys),
+        ],
+      );
+      addTearDown(c.dispose);
+      c
+        ..listen(myRoutesProvider, (_, _) {})
+        ..listen(myJourneysProvider, (_, _) {});
+      await c.read(myRoutesProvider.future);
+      await c.read(myJourneysProvider.future);
+
+      routes.tripFailure = const RmFailure.transport();
+      await c.read(myRoutesProvider.notifier).startTrip('a');
+      await c.read(myJourneysProvider.future);
+      expect(journeys.pageCalls, 1, reason: 'nothing moved');
+
+      routes
+        ..tripFailure = null
+        ..tripResult = fakeTrip(state: TripState.inProgress);
+      await c.read(myRoutesProvider.notifier).startTrip('a');
+      await c.read(myJourneysProvider.future);
+      expect(journeys.pageCalls, 2);
+
+      await c.read(myRoutesProvider.notifier).cancel('a');
+      await c.read(myJourneysProvider.future);
+      expect(journeys.pageCalls, 3);
     });
   });
 

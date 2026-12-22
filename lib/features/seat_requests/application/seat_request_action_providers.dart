@@ -48,7 +48,8 @@ import '../../create_route/application/publication_providers.dart'
     show uuidGeneratorProvider;
 import '../../discovery/application/discovery_search_providers.dart';
 import '../data/seat_request_repository.dart';
-import 'seat_request_providers.dart' show seatRequestRepositoryProvider;
+import 'seat_request_providers.dart'
+    show mySeatRequestsProvider, seatRequestRepositoryProvider;
 
 /// Where one journey's asking has got to, from this screen's point of view.
 ///
@@ -158,6 +159,10 @@ class SeatRequestActionController
               status: result.request.status,
             ),
           );
+
+      // Home stays mounted beneath Search and lists the member's askings, so
+      // it is read again rather than left saying they have made none.
+      ref.invalidate(mySeatRequestsProvider);
     } on RmFailure catch (failure) {
       _set(journey, SeatRequestFailed(failure));
 

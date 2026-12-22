@@ -10,6 +10,7 @@ import 'package:ridemate/core/routes/ride_rule.dart';
 import 'package:ridemate/features/create_route/application/create_route_providers.dart';
 import 'package:ridemate/features/create_route/application/publication_providers.dart';
 import 'package:ridemate/features/create_route/domain/create_route_draft.dart';
+import 'package:ridemate/features/journeys/application/journeys_providers.dart';
 
 import '../../support/fakes.dart';
 
@@ -27,7 +28,7 @@ void main() {
   late FakeRouteRepository routes;
   late FakeUuidGenerator ids;
 
-  ProviderContainer container() {
+  ProviderContainer container({List<Override> extra = const <Override>[]}) {
     routes = FakeRouteRepository();
     ids = FakeUuidGenerator();
 
@@ -35,6 +36,7 @@ void main() {
       overrides: <Override>[
         routeRepositoryProvider.overrideWithValue(routes),
         uuidGeneratorProvider.overrideWithValue(ids),
+        ...extra,
       ],
     );
     addTearDown(c.dispose);
@@ -241,6 +243,60 @@ void main() {
       final PublicationState state = c.read(publicationProvider);
       expect(state, isA<PublicationConfirmed>());
       expect((state as PublicationConfirmed).route.id, ids.minted.single);
+    });
+
+    /// CARRIES WEIGHT. Found on a phone: the form stayed filled in, and a
+    /// second tap published the same journey again under a new id.
+    test('a confirmed journey cannot be published again by a tap', () async {
+      final ProviderContainer c = container();
+      fillDraft(c);
+
+      await c.read(publicationProvider.notifier).publish();
+      await c.read(publicationProvider.notifier).publish();
+
+      expect(routes.callCount, 1);
+      expect(c.read(createRouteDraftProvider).isComplete, isFalse);
+      expect(c.read(publicationProvider), isA<PublicationConfirmed>());
+    });
+
+    test('a draft edited while publishing is kept', () async {
+      final ProviderContainer c = container();
+      fillDraft(c);
+      routes.hold();
+
+      final Future<void> publishing = c
+          .read(publicationProvider.notifier)
+          .publish();
+      c.read(createRouteDraftProvider.notifier).incrementSeats();
+      routes.release();
+      await publishing;
+
+      expect(c.read(createRouteDraftProvider).isComplete, isTrue);
+      expect(c.read(createRouteDraftProvider).seats, 4);
+    });
+
+    /// Home stays mounted under this screen and holds the journeys feed.
+    /// Found on a phone: a journey published for today was missing from it.
+    test('a held journeys feed is read again, and only on success', () async {
+      final FakeJourneys journeys = FakeJourneys();
+      final ProviderContainer c = container(
+        extra: <Override>[
+          journeysRepositoryProvider.overrideWithValue(journeys),
+        ],
+      );
+      c.listen(myJourneysProvider, (_, _) {});
+      await c.read(myJourneysProvider.future);
+      fillDraft(c);
+
+      routes.failure = const RmFailure.transport();
+      await c.read(publicationProvider.notifier).publish();
+      await c.read(myJourneysProvider.future);
+      expect(journeys.pageCalls, 1, reason: 'nothing was confirmed');
+
+      routes.failure = null;
+      await c.read(publicationProvider.notifier).publish();
+      await c.read(myJourneysProvider.future);
+      expect(journeys.pageCalls, 2);
     });
 
     /// CARRIES WEIGHT. A timeout then a retry that returns "already published"

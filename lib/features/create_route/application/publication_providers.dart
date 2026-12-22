@@ -36,6 +36,8 @@ import '../../../core/api/rm_error_code.dart';
 import '../../../core/api/rm_failure.dart';
 import '../../../core/id/rm_uuid.dart';
 import '../../../core/routes/published_route.dart';
+import '../../journeys/application/journeys_providers.dart';
+import '../../my_routes/application/my_routes_providers.dart';
 import '../data/route_repository.dart';
 import '../domain/create_route_draft.dart';
 import 'create_route_providers.dart';
@@ -165,6 +167,21 @@ class PublicationController extends Notifier<PublicationState> {
       _attemptId = null;
       _attemptDraft = null;
       state = PublicationConfirmed(route);
+
+      // The form is finished with. Left filled in, the button beneath the
+      // fading confirmation would publish the same journey again under a new
+      // id. A draft edited while this was out is a different journey, and kept.
+      if (ref.read(createRouteDraftProvider) == draft) {
+        ref.invalidate(createRouteDraftProvider);
+      }
+
+      // Home stays mounted beneath this screen and holds the journeys feed, so
+      // without this a journey published for today is missing from it until
+      // the member pulls. Re-read rather than inserted: which journeys run
+      // today is the server's answer. A feed nobody holds is not created.
+      ref
+        ..invalidate(myJourneysProvider)
+        ..invalidate(myRoutesProvider);
     } on RmFailure catch (failure) {
       if (!attempt.mounted) return;
 

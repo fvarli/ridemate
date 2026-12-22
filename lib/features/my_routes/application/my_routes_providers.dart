@@ -23,6 +23,7 @@ import '../../../core/api/rm_retry.dart';
 import '../../../core/routes/published_route.dart';
 import '../../../core/trips/trip_decoder.dart';
 import '../../../core/trips/trip_lifecycle.dart';
+import '../../journeys/application/journeys_providers.dart';
 import '../data/my_routes_repository.dart';
 import '../domain/my_routes_page.dart';
 
@@ -153,6 +154,7 @@ class MyRoutesController extends AsyncNotifier<MyRoutesPage> {
       state = AsyncData<MyRoutesPage>(
         _released(routeId).withRouteReplaced(cancelled),
       );
+      ref.invalidate(myJourneysProvider);
 
       return null;
     } on RmFailure catch (failure) {
@@ -217,15 +219,14 @@ class MyRoutesController extends AsyncNotifier<MyRoutesPage> {
         ref.read(myRoutesRepositoryProvider),
       );
 
-      // The one place this lifecycle is held, and it holds what the server
-      // returned. My Seat Requests carries the same fact for journeys OTHER
-      // members published — never for this one, because nobody can ask for a
-      // seat in their own car — so there is nothing there to keep in step, and
-      // a cross-feature refresh here would be coupling that buys nothing. Both
-      // feeds auto-dispose and re-read the server on entry.
+      // What the server returned. My Seat Requests carries the same fact only
+      // for journeys OTHER members published, so there is nothing there to
+      // keep in step. The journeys feed does show this one — on this screen
+      // and on Home, which stays mounted — so it is asked again below.
       state = AsyncData<MyRoutesPage>(
         _settled(routeId).withTripReplaced(routeId, trip),
       );
+      ref.invalidate(myJourneysProvider);
 
       return null;
     } on RmFailure catch (failure) {

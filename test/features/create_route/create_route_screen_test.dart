@@ -862,11 +862,40 @@ void main() {
     /// so the narrow and mirrored cases have to be asserted here or nowhere —
     /// and a two-tile row at 360dp with a long localized date is exactly the
     /// shape that has overflowed on this project before.
+    /// Found on a phone: `December …`, so a driver could not read back the day
+    /// they were about to publish.
+    testWidgets('a chosen date is readable in full at 360dp', (
+      WidgetTester tester,
+    ) async {
+      for (final (Locale locale, String label, String value)
+          in <(Locale, String, String)>[
+            (const Locale('tr'), 'GİDİŞ TARİHİ', '28 Eylül 2099'),
+            (const Locale('en'), 'DEPARTURE DATE', 'September 28, 2099'),
+          ]) {
+        await pump(tester, locale: locale, size: kNarrowPhone);
+        controllerOf(tester).setRecurrence(Recurrence.once);
+        await tester.pumpAndSettle();
+        await chooseDeparture(
+          tester,
+          date: const DepartureDate(year: 2099, month: 9, day: 28),
+          time: const DepartureTime(hour: 23, minute: 45),
+        );
+
+        for (final String text in <String>[label, value]) {
+          expect(
+            tester
+                .renderObject<RenderParagraph>(find.text(text))
+                .didExceedMaxLines,
+            isFalse,
+            reason: text,
+          );
+        }
+      }
+    });
+
     testWidgets('the dated layout survives RTL, English and 360dp', (
       WidgetTester tester,
     ) async {
-      // September is the longest month name a Turkish date carries here, so
-      // this is the widest the tile ever gets.
       Future<void> fillDatedForm() async {
         // Driven through the controller rather than the switch: what is under
         // test here is the two-tile layout, and the toggle has its own tests.
@@ -879,7 +908,7 @@ void main() {
         );
 
         // A layout test that never reached the layout would pass for the
-        // wrong reason, so prove the two-tile row is actually on screen.
+        // wrong reason, so prove both tiles are actually on screen.
         expect(draftOf(tester).recurrence, Recurrence.once);
         expect(find.text('23:45'), findsOneWidget);
       }

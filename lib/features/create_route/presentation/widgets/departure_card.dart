@@ -76,18 +76,19 @@ class DepartureCard extends StatelessWidget {
         ? l10n.createRouteDepartureDateEmpty
         : f.calendarDate(date.year, date.month, date.day);
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    // One above the other, not side by side: at half the width of a phone a
+    // date such as `22 Aralık 2026` is cut off, and a driver must be able to
+    // read back the day they are about to publish.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Expanded(
-          child: RmSelectorTile(
-            label: l10n.createRouteDepartureDateLabel,
-            value: dateValue,
-            onTap: onPickDate,
-          ),
+        RmSelectorTile(
+          label: l10n.createRouteDepartureDateLabel,
+          value: dateValue,
+          onTap: onPickDate,
         ),
-        const SizedBox(width: RmSpacing.md),
-        Expanded(child: timeTile),
+        const SizedBox(height: RmSpacing.md),
+        timeTile,
       ],
     );
   }
